@@ -75,6 +75,10 @@ GNOROOT=/path/to/gno GNO=gno ./test.sh -v
 
 ## Deploy
 
+Windows: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key mykey -Addr g1yourAddress` (add `-DryRun` to print only).
+
+macOS or Linux:
+
 Custom namespaces are not open yet, so Gild deploys under your address. The
 script rewrites the namespace, leaves test files out, and uploads the package
 before the realm. `gnokey` simulates each transaction before sending it.

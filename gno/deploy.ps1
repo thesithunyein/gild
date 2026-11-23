@@ -1,0 +1,64 @@
+# Deploy Gild to a Gno.land network under your address namespace (Windows).
+#
+# Custom namespaces (gno.land/r/<name>) are not open yet, so the source path
+# gno.land/{p,r}/thesithunyein/... is rewritten to gno.land/{p,r}/<Addr>/...
+#
+# Usage (from the gno folder):
+#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key gild -Addr g1...
+#
+# gnokey.exe must be on PATH or in this folder.
+param(
+    [Parameter(Mandatory = $true)][string]$Key,
+    [Parameter(Mandatory = $true)][string]$Addr,
+    [string]$ChainId = "onyx-1",
+    [string]$Remote = "https://rpc.onyx.testnets.gno.land:443",
+    [string]$GasWanted = "50000000",
+    [string]$GasFee = "1000000ugnot",
+    [string]$MaxDeposit = "100000000ugnot",
+    [switch]$DryRun
+)
+$ErrorActionPreference = "Stop"
+
+if ($Addr -notmatch '^g1[0-9a-z]{38}$') { throw "Addr does not look like a g1 address: $Addr" }
+
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$gnokey = Join-Path $here "gnokey.exe"
+if (-not (Test-Path $gnokey)) { $gnokey = "gnokey" }
+
+$build = Join-Path ([IO.Path]::GetTempPath()) ("gild-" + [guid]::NewGuid().ToString("N"))
+try {
+    foreach ($kind in "p", "r") {
+        $dst = Join-Path $build "$kind\$Addr"
+        New-Item -ItemType Directory -Force -Path $dst | Out-Null
+        Copy-Item -Recurse -Path (Join-Path $here "$kind\thesithunyein\*") -Destination $dst
+    }
+    # Rewrite the namespace; leave tests out of the upload.
+    Get-ChildItem -Path $build -Recurse -Include *.gno, *.toml | ForEach-Object {
+        $text = [IO.File]::ReadAllText($_.FullName)
+        $text = $text.Replace("gno.land/p/thesithunyein/", "gno.land/p/$Addr/").Replace("gno.land/r/thesithunyein/", "gno.land/r/$Addr/")
+        [IO.File]::WriteAllText($_.FullName, $text, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    Get-ChildItem -Path $build -Recurse -Filter *_test.gno | Remove-Item -Force
+
+    function Deploy([string]$PkgPath, [string]$Dir) {
+        $cmd = @("maketx", "addpkg", "-pkgpath", $PkgPath, "-pkgdir", $Dir,
+            "-gas-fee", $GasFee, "-gas-wanted", $GasWanted, "-max-deposit", $MaxDeposit,
+            "-broadcast", "-chainid", $ChainId, "-remote", $Remote, $Key)
+        Write-Host "+ $gnokey $($cmd -join ' ')"
+        if (-not $DryRun) {
+            & $gnokey @cmd
+            if ($LASTEXITCODE -ne 0) { throw "gnokey failed for $PkgPath" }
+        }
+    }
+
+    # The package first: the realm imports it.
+    Deploy "gno.land/p/$Addr/rep/v0" (Join-Path $build "p\$Addr\rep\v0")
+    Deploy "gno.land/r/$Addr/gild/v0" (Join-Path $build "r\$Addr\gild\v0")
+
+    Write-Host ""
+    Write-Host "Done. Realm: gno.land/r/$Addr/gild/v0"
+    if ($ChainId -eq "onyx-1") { Write-Host "Open it: https://onyx.testnets.gno.land/r/$Addr/gild/v0" }
+}
+finally {
+    if (Test-Path $build) { Remove-Item -Recurse -Force $build }
+}
