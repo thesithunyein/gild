@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gild Docs</title>
+<meta name="description" content="Lock the reward. Approve the work. Payment is instant. A paid task board on Gno.land.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#FFFFFF">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B0B0C;text-decoration:none}a:hover{color:#8A6A1F}
+</style>
+
+<style>
+@media (max-width: 640px){h1{font-size:48px!important}h2{font-size:36px!important}}
+</style>
+</head>
+<body>
+
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #0B0B0C; background: #FFFFFF; min-height: 100vh; -webkit-font-smoothing: antialiased">
+
+<header style="border-bottom: 1px solid #ECECEC; background: #FFFFFF">
+<nav aria-label="Main" style="max-width: 1200px; margin: 0 auto; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+<a href="/" aria-label="Gild home" style="display: flex; align-items: center; gap: 10px">
+<svg width="34" height="32" viewBox="10 12 88 82" aria-hidden="true"><defs><linearGradient id="gnav" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7E2A1"></stop><stop offset=".5" stop-color="#D1A64F"></stop><stop offset="1" stop-color="#94701F"></stop></linearGradient></defs><path d="M78 22H48A27 27 0 0 0 48 76H56L66 84L86 52" fill="none" stroke="url(#gnav)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font-size: 22px; font-weight: 600; letter-spacing: -0.04em">gild</span>
+</a>
+<div class="navlinks" style="display: flex; align-items: center; gap: 32px; flex-wrap: wrap; font-size: 15px; font-weight: 500">
+<a href="/app">Find work</a>
+<a href="/app">Post a task</a>
+<a href="/#how">How it works</a>
+<a href="/docs" aria-current="page" style="border-bottom: 2px solid #0B0B0C; padding-bottom: 4px">Docs</a>
+</div>
+<a href="/app" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 1px solid #DADAD6; border-radius: 999px; font-size: 15px; font-weight: 500">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18"></path><path d="M16 14.5h2"></path></svg>
+Connect wallet
+</a>
+</nav>
+</header>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 120px; display: flex; gap: 64px; align-items: flex-start">
+<nav class="side" aria-label="Docs" style="flex: 0 0 220px; position: sticky; top: 24px; align-self: flex-start"><p style="margin: 0 0 12px; font-size: 13px; font-weight: 500; color: #6B6B70">On this page</p><ul style="margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 15px"><li><a href="#overview">Overview</a></li><li><a href="#how">How a task works</a></li><li><a href="#posters">For posters</a></li><li><a href="#doers">For doers</a></li><li><a href="#rules">Money rules</a></li><li><a href="#wallet">Set up a wallet</a></li><li><a href="#contract">The contract</a></li><li><a href="#faq">FAQ</a></li></ul></nav>
+<article style="flex: 1 1 0; min-width: 0; max-width: 720px">
+<p style="margin: 0; font-size: 14px; font-weight: 500; color: #8A6A1F">Docs</p>
+<h1 id="overview" style="margin: 12px 0 0; font-size: 56px; line-height: 1.05; letter-spacing: -0.045em; font-weight: 600">How Gild works</h1>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Gild is a task board on Gno.land. A poster locks a reward in a smart contract. A doer takes the task and sends the work. The poster approves, and the contract pays the doer.</p>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">No person ever holds the money. The rules below are written in the contract, and anyone can read them.</p>
+<h2 id="how" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">How a task works</h2>
+<ol style="margin: 20px 0 0; padding-left: 22px; display: grid; gap: 10px; font-size: 17px; line-height: 1.6; color: #3A3A3F"><li><b>Open.</b> The poster posts a task and locks the reward.</li><li><b>Taken.</b> One doer takes it. Nobody else can take it now.</li><li><b>In review.</b> The doer sends a link to the work.</li><li><b>Paid.</b> The poster approves, and the reward goes to the doer.</li></ol>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Two other endings are possible. If nobody takes the task by the deadline, the poster can cancel and get a refund. If the poster is silent for 7 days after the work is sent, the doer can claim the reward.</p>
+<h2 id="posters" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">For posters</h2>
+<ol style="margin: 20px 0 0; padding-left: 22px; display: grid; gap: 10px; font-size: 17px; line-height: 1.6; color: #3A3A3F"><li>Connect your Adena wallet.</li><li>Write a clear title, the details, and what done looks like.</li><li>Set the reward and the deadline. Confirm in your wallet to lock it.</li><li>When work arrives, approve it, or ask for changes once.</li></ol>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Tip: say exactly what done looks like. Clear tasks get taken faster.</p>
+<h2 id="doers" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">For doers</h2>
+<ol style="margin: 20px 0 0; padding-left: 22px; display: grid; gap: 10px; font-size: 17px; line-height: 1.6; color: #3A3A3F"><li>Connect your Adena wallet.</li><li>Pick an open task. The reward is already locked.</li><li>Take it, do the work, and send a link to the result.</li><li>Get paid when it is approved, or after 7 days of silence.</li></ol>
+<h2 id="rules" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">Money rules</h2>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">These rules are enforced by the contract, not by Gild.</p>
+<div style="margin-top: 20px; border: 1px solid #ECECEC; border-radius: 16px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; line-height: 1.5"><thead><tr><th scope="col" style="text-align: left; padding: 14px 18px; font-size: 13px; font-weight: 500; color: #6B6B70; border-bottom: 1px solid #ECECEC">Action</th><th scope="col" style="text-align: left; padding: 14px 18px; font-size: 13px; font-weight: 500; color: #6B6B70; border-bottom: 1px solid #ECECEC">Who</th><th scope="col" style="text-align: left; padding: 14px 18px; font-size: 13px; font-weight: 500; color: #6B6B70; border-bottom: 1px solid #ECECEC">What happens</th></tr></thead><tbody><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Post a task</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Poster</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">The reward moves into the contract.</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Take a task</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Any doer</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Only if the task is open. One doer per task.</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Send work</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">The doer</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Only while the task is taken.</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Ask for changes</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Poster</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Once per task. The task goes back to taken.</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Approve</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Poster</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">The full reward goes to the doer.</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Claim after silence</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">The doer</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">7 days after sending work, if the poster has not answered.</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Cancel and refund</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Poster</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Only if nobody took the task and the deadline has passed.</td></tr></tbody></table></div>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Gild takes no fee. Each action costs a small Gno.land network fee, paid from your wallet.</p>
+<h2 id="wallet" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">Set up a wallet</h2>
+<ol style="margin: 20px 0 0; padding-left: 22px; display: grid; gap: 10px; font-size: 17px; line-height: 1.6; color: #3A3A3F"><li>Install <a href="https://adena.app" style="text-decoration: underline; text-underline-offset: 3px">Adena</a> in Chrome or Brave.</li><li>Create a wallet and save your recovery phrase offline. Never share it.</li><li>Switch Adena to the Gno.land testnet.</li><li>Get free test GNOT from the <a href="https://faucet.gno.land" style="text-decoration: underline; text-underline-offset: 3px">faucet</a>.</li></ol>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Testnet GNOT has no real value. It is safe for trying Gild.</p>
+<h2 id="contract" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">The contract</h2>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Gild runs as a realm on Gno.land. The task board and the work records live in separate parts, so other apps can read the records.</p>
+<div style="margin-top: 20px; border: 1px solid #ECECEC; border-radius: 16px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; line-height: 1.5"><thead><tr><th scope="col" style="text-align: left; padding: 14px 18px; font-size: 13px; font-weight: 500; color: #6B6B70; border-bottom: 1px solid #ECECEC">Item</th><th scope="col" style="text-align: left; padding: 14px 18px; font-size: 13px; font-weight: 500; color: #6B6B70; border-bottom: 1px solid #ECECEC">Value</th></tr></thead><tbody><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Network</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Gno.land testnet (Onyx)</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Board realm</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Published at launch</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Records package</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Published at launch</td></tr><tr><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Source code</td><td style="padding: 16px 18px; border-bottom: 1px solid #F3F3F0; vertical-align: top">Published at launch on GitHub</td></tr></tbody></table></div>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Every function and every rule can be read on gno.land once the contract is live.</p>
+<h2 id="faq" style="margin: 72px 0 0; padding-top: 8px; font-size: 30px; letter-spacing: -0.03em; font-weight: 600; scroll-margin-top: 24px">FAQ</h2>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: #3A3A3F">Short answers are on the <a href="/#faq" style="text-decoration: underline; text-underline-offset: 3px">home page</a>. Missing something? Ask on <a href="https://github.com/thesithunyein" style="text-decoration: underline; text-underline-offset: 3px">GitHub</a>.</p>
+</article>
+</main>
+<footer style="border-top: 1px solid #ECECEC">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px; color: #6B6B70">
+<span style="display: flex; align-items: center; gap: 8px; color: #0B0B0C; font-weight: 600; letter-spacing: -0.03em; font-size: 17px">gild</span>
+<div style="display: flex; gap: 28px; flex-wrap: wrap">
+<a href="/#how" style="color: #6B6B70">How it works</a>
+<a href="/#faq" style="color: #6B6B70">FAQ</a>
+<a href="/docs" style="color: #6B6B70">Docs</a>
+<a href="https://github.com/thesithunyein" style="color: #6B6B70">GitHub</a>
+<a href="https://gno.land" style="color: #6B6B70">Gno.land</a>
+</div>
+<span>© 2026 Gild</span>
+</div>
+</footer>
+</div>
+
+</body>
+</html>
