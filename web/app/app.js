@@ -512,6 +512,7 @@ function postView() {
   view.innerHTML = `
     <a class="back" href="#/">← Board</a>
     <div class="head"><div><h1>Post a task</h1><p class="sub">The reward is locked now and paid when you approve the work.</p></div></div>
+    <div class="postgrid">
     <form class="form" id="f" novalidate>
       <div class="field"><label for="title">Title</label><input class="input" id="title" maxlength="120" placeholder="Fix the login button on mobile" value="${esc(draft.title)}"><div class="count"><span id="tc">0</span>/120</div></div>
       <div class="field"><label>Category</label><div class="chips" id="cats">${CATEGORIES.map((c) => `<button type="button" class="chip${(draft.category || "code") === c ? " on" : ""}" data-c="${c}">${c}</button>`).join("")}</div></div>
@@ -523,7 +524,35 @@ function postView() {
       </div>
       <div class="summary"><div><b id="sum">—</b><div class="note">Locked now. Refund if nobody takes it.</div></div><button class="btn gold" id="go" type="submit">Lock reward and post</button></div>
       <span class="err" id="ferr"></span>
-    </form>`;
+    </form>
+    <aside class="side">
+      <p class="eyebrow">Preview</p>
+      <div class="card preview" aria-live="polite">
+        <div>
+          <h3 id="pv-title">Your task title</h3>
+          <div class="meta" style="margin-top:10px"><span class="pill open">Open</span><span class="cat" id="pv-cat">code</span><span id="pv-due">Due in 7 days</span></div>
+        </div>
+        <div class="amt" id="pv-amt">10<small>GNOT</small></div>
+      </div>
+      <div class="sidebox">
+        <p class="eyebrow">What happens next</p>
+        <ol class="steps">
+          <li><b>Reward locked.</b> It moves into the contract, not to Gild.</li>
+          <li><b>One doer takes it.</b> Nobody else can work on it then.</li>
+          <li><b>Work arrives.</b> Approve it, or ask for changes once.</li>
+          <li><b>Paid.</b> On approval, or after 7 days of silence.</li>
+        </ol>
+      </div>
+      <div class="sidebox soft">
+        <p class="eyebrow">Your money is safe</p>
+        <ul class="ticks">
+          <li>Cancel any time before someone takes it</li>
+          <li>Refund if no work arrives by the deadline</li>
+          <li>No Gild fee. Only a small network fee</li>
+        </ul>
+      </div>
+    </aside>
+    </div>`;
 
   let category = draft.category || "code";
   const f = $("#f");
@@ -540,6 +569,10 @@ function postView() {
     $("#tc").textContent = v.title.length;
     const r = Number(v.reward);
     $("#sum").textContent = r > 0 ? `${gnot(Math.round(r * UGNOT))} GNOT, due ${date(now() + v.days * 86400)}` : "—";
+    $("#pv-title").textContent = v.title || "Your task title";
+    $("#pv-cat").textContent = v.category;
+    $("#pv-due").textContent = `Due in ${v.days} day${v.days > 1 ? "s" : ""}`;
+    $("#pv-amt").innerHTML = `${r > 0 ? gnot(Math.round(r * UGNOT)) : "0"}<small>GNOT</small>`;
     sessionStorage.setItem("gild.draft", JSON.stringify(v));
   };
   f.addEventListener("input", sync);
