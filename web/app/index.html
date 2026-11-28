@@ -3,68 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gild — The board opens soon</title>
-<meta name="description" content="Lock the reward. Approve the work. Payment is instant. A paid task board on Gno.land.">
+<title>Gild — Board</title>
+<meta name="description" content="Paid tasks with the reward locked first. Take work, send it, get paid on approval.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#FFFFFF">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<style>
-body{margin:0}
-a{color:#0B0B0C;text-decoration:none}a:hover{color:#8A6A1F}
-</style>
-
-<style>
-@media (max-width: 640px){h1{font-size:48px!important}h2{font-size:36px!important}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app/app.css">
 </head>
 <body>
-
-<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #0B0B0C; background: #FFFFFF; min-height: 100vh; -webkit-font-smoothing: antialiased">
-
-<header style="border-bottom: 1px solid #ECECEC; background: #FFFFFF">
-<nav aria-label="Main" style="max-width: 1200px; margin: 0 auto; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
-<a href="/" aria-label="Gild home" style="display: flex; align-items: center; gap: 10px">
-<svg width="34" height="32" viewBox="10 12 88 82" aria-hidden="true"><defs><linearGradient id="gnav" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7E2A1"></stop><stop offset=".5" stop-color="#D1A64F"></stop><stop offset="1" stop-color="#94701F"></stop></linearGradient></defs><path d="M78 22H48A27 27 0 0 0 48 76H56L66 84L86 52" fill="none" stroke="url(#gnav)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-<span style="font-size: 22px; font-weight: 600; letter-spacing: -0.04em">gild</span>
-</a>
-<div class="navlinks" style="display: flex; align-items: center; gap: 32px; flex-wrap: wrap; font-size: 15px; font-weight: 500">
-<a href="/app">Find work</a>
-<a href="/app">Post a task</a>
-<a href="/#how">How it works</a>
-<a href="/docs">Docs</a>
-</div>
-<a href="/app" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 1px solid #DADAD6; border-radius: 999px; font-size: 15px; font-weight: 500">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18"></path><path d="M16 14.5h2"></path></svg>
-Connect wallet
-</a>
-</nav>
+<header class="top">
+  <nav class="wrap nav" aria-label="Main">
+    <a href="/" class="brand" aria-label="Gild home">
+      <svg width="30" height="28" viewBox="10 12 88 82" aria-hidden="true"><defs><linearGradient id="gnav" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7E2A1"/><stop offset=".5" stop-color="#D1A64F"/><stop offset="1" stop-color="#94701F"/></linearGradient></defs><path d="M78 22H48A27 27 0 0 0 48 76H56L66 84L86 52" fill="none" stroke="url(#gnav)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>gild</span>
+    </a>
+    <div class="links">
+      <a href="#/" data-nav="board">Board</a>
+      <a href="#/post" data-nav="post">Post a task</a>
+      <a href="#/me" data-nav="me">My tasks</a>
+      <a href="/docs">Docs</a>
+    </div>
+    <button id="wallet" class="btn ghost" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h2"/></svg>
+      <span id="wallet-label">Connect wallet</span>
+    </button>
+  </nav>
 </header>
 
-<main style="max-width: 720px; margin: 0 auto; padding: 160px 32px; text-align: center; display: flex; flex-direction: column; align-items: center">
-<svg width="64" height="60" viewBox="10 12 88 82" aria-hidden="true"><defs><linearGradient id="gclose" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7E2A1"></stop><stop offset=".5" stop-color="#D1A64F"></stop><stop offset="1" stop-color="#94701F"></stop></linearGradient></defs><path d="M78 22H48A27 27 0 0 0 48 76H56L66 84L86 52" fill="none" stroke="url(#gclose)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-<h1 style="margin: 32px 0 0; font-size: 56px; line-height: 1.05; letter-spacing: -0.045em; font-weight: 600">The board opens soon.</h1>
-<p style="margin: 20px 0 0; font-size: 19px; line-height: 1.5; color: #6B6B70">Gild is launching on the Gno.land testnet.</p>
-<div style="margin-top: 40px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center">
-<a href="https://github.com/thesithunyein" style="display: inline-flex; align-items: center; height: 52px; padding: 0 28px; background: #0B0B0C; color: #FFFFFF; border-radius: 999px; font-size: 16px; font-weight: 500">Follow the build</a>
-<a href="/" style="display: inline-flex; align-items: center; height: 52px; padding: 0 28px; border: 1px solid #DADAD6; border-radius: 999px; font-size: 16px; font-weight: 500">Back home</a>
-</div>
-</main>
-<footer style="border-top: 1px solid #ECECEC">
-<div style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px; color: #6B6B70">
-<span style="display: flex; align-items: center; gap: 8px; color: #0B0B0C; font-weight: 600; letter-spacing: -0.03em; font-size: 17px">gild</span>
-<div style="display: flex; gap: 28px; flex-wrap: wrap">
-<a href="/#how" style="color: #6B6B70">How it works</a>
-<a href="/#faq" style="color: #6B6B70">FAQ</a>
-<a href="/docs" style="color: #6B6B70">Docs</a>
-<a href="https://github.com/thesithunyein" style="color: #6B6B70">GitHub</a>
-<a href="https://gno.land" style="color: #6B6B70">Gno.land</a>
-</div>
-<span>© 2026 Gild</span>
-</div>
-</footer>
-</div>
+<div id="net" class="netbar" hidden></div>
+<main id="view" class="wrap" aria-live="polite"></main>
+<div id="toast" class="toast" role="status" hidden></div>
 
+<footer class="foot">
+  <div class="wrap footrow">
+    <span class="footbrand">gild</span>
+    <span>Live on the Gno.land testnet (Onyx). Test GNOT has no real value.</span>
+    <a id="realm-link" href="#" target="_blank" rel="noopener">View contract</a>
+  </div>
+</footer>
+<script type="module" src="/app/app.js"></script>
 </body>
 </html>
