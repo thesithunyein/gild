@@ -11,6 +11,7 @@ realms can read.
 | --- | --- | --- |
 | Board realm | `gno.land/r/<namespace>/gild/v0` | Tasks, locked rewards, payouts, refunds, gnoweb pages |
 | Work records | `gno.land/p/<namespace>/rep/v0` | Per-address record of paid work. Holds no coins. Reusable by any realm. |
+| Builders | `gno.land/r/<namespace>/builders/v0` | Directory that only people with paid Gild work can join. Reads `gild.HasCompleted` live. |
 
 ## Money rules
 

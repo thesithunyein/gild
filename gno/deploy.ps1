@@ -5,6 +5,7 @@
 #
 # Usage (from the gno folder):
 #   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key gild -Addr g1...
+#   ... -Only builders      (deploy just one part: rep, gild or builders)
 #
 # gnokey.exe must be on PATH or in this folder.
 param(
@@ -15,6 +16,7 @@ param(
     [string]$GasWanted = "50000000",
     [string]$GasFee = "1000000ugnot",
     [string]$MaxDeposit = "100000000ugnot",
+    [string[]]$Only = @("rep", "gild", "builders"),
     [switch]$DryRun
 )
 $ErrorActionPreference = "Stop"
@@ -51,13 +53,17 @@ try {
         }
     }
 
-    # The package first: the realm imports it.
-    Deploy "gno.land/p/$Addr/rep/v0" (Join-Path $build "p\$Addr\rep\v0")
-    Deploy "gno.land/r/$Addr/gild/v0" (Join-Path $build "r\$Addr\gild\v0")
+    # In import order: gild imports rep, builders imports gild.
+    if ($Only -contains "rep") { Deploy "gno.land/p/$Addr/rep/v0" (Join-Path $build "p\$Addr\rep\v0") }
+    if ($Only -contains "gild") { Deploy "gno.land/r/$Addr/gild/v0" (Join-Path $build "r\$Addr\gild\v0") }
+    if ($Only -contains "builders") { Deploy "gno.land/r/$Addr/builders/v0" (Join-Path $build "r\$Addr\builders\v0") }
 
     Write-Host ""
-    Write-Host "Done. Realm: gno.land/r/$Addr/gild/v0"
-    if ($ChainId -eq "onyx-1") { Write-Host "Open it: https://onyx.testnets.gno.land/r/$Addr/gild/v0" }
+    Write-Host "Done."
+    if ($ChainId -eq "onyx-1") {
+        Write-Host "Gild:     https://onyx.testnets.gno.land/r/$Addr/gild/v0"
+        Write-Host "Builders: https://onyx.testnets.gno.land/r/$Addr/builders/v0"
+    }
 }
 finally {
     if (Test-Path $build) { Remove-Item -Recurse -Force $build }

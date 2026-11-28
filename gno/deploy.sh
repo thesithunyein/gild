@@ -61,8 +61,12 @@ deploy() {
 }
 
 # The package first: the realm imports it.
-deploy "gno.land/p/$ADDR/rep/v0" "$build/p/$ADDR/rep/v0"
-deploy "gno.land/r/$ADDR/gild/v0" "$build/r/$ADDR/gild/v0"
+# In import order: gild imports rep, builders imports gild.
+# ONLY="builders" deploys just that part.
+ONLY="${ONLY:-rep gild builders}"
+case " $ONLY " in *" rep "*) deploy "gno.land/p/$ADDR/rep/v0" "$build/p/$ADDR/rep/v0" ;; esac
+case " $ONLY " in *" gild "*) deploy "gno.land/r/$ADDR/gild/v0" "$build/r/$ADDR/gild/v0" ;; esac
+case " $ONLY " in *" builders "*) deploy "gno.land/r/$ADDR/builders/v0" "$build/r/$ADDR/builders/v0" ;; esac
 
 echo
 echo "Done. Realm: gno.land/r/$ADDR/gild/v0"
