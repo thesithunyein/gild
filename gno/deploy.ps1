@@ -5,7 +5,7 @@
 #
 # Usage (from the gno folder):
 #   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key gild -Addr g1...
-#   ... -Only builders      (deploy just one part: rep, gild or builders)
+#   ... -Only profiles      (deploy just one part: rep, gild, builders or profiles)
 #
 # gnokey.exe must be on PATH or in this folder.
 param(
@@ -16,7 +16,7 @@ param(
     [string]$GasWanted = "50000000",
     [string]$GasFee = "1000000ugnot",
     [string]$MaxDeposit = "100000000ugnot",
-    [string[]]$Only = @("rep", "gild", "builders"),
+    [string[]]$Only = @("rep", "gild", "builders", "profiles"),
     [switch]$DryRun
 )
 $ErrorActionPreference = "Stop"
@@ -57,12 +57,14 @@ try {
     if ($Only -contains "rep") { Deploy "gno.land/p/$Addr/rep/v0" (Join-Path $build "p\$Addr\rep\v0") }
     if ($Only -contains "gild") { Deploy "gno.land/r/$Addr/gild/v0" (Join-Path $build "r\$Addr\gild\v0") }
     if ($Only -contains "builders") { Deploy "gno.land/r/$Addr/builders/v0" (Join-Path $build "r\$Addr\builders\v0") }
+    if ($Only -contains "profiles") { Deploy "gno.land/r/$Addr/builders/v1" (Join-Path $build "r\$Addr\builders\v1") }
 
     Write-Host ""
     Write-Host "Done."
     if ($ChainId -eq "onyx-1") {
         Write-Host "Gild:     https://onyx.testnets.gno.land/r/$Addr/gild/v0"
         Write-Host "Builders: https://onyx.testnets.gno.land/r/$Addr/builders/v0"
+        Write-Host "Profiles: https://onyx.testnets.gno.land/r/$Addr/builders/v1"
     }
 }
 finally {
