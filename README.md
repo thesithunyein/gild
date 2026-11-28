@@ -12,7 +12,7 @@ paid on approval, and paid automatically if the poster goes silent.
 
 [![Gno.land](https://img.shields.io/badge/Gno.land-Onyx_testnet-B8913A?style=flat-square)](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0)
 [![Gno](https://img.shields.io/badge/gno-0.9-0B0B0C?style=flat-square)](https://docs.gno.land)
-[![Tests](https://img.shields.io/badge/tests-42_passing-1F7A4D?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-45_passing-1F7A4D?style=flat-square)](#testing)
 [![Wallet](https://img.shields.io/badge/wallet-Adena-6B6B70?style=flat-square)](https://adena.app)
 [![Fee](https://img.shields.io/badge/platform_fee-0%25-1F7A4D?style=flat-square)](#why-gild)
 [![License](https://img.shields.io/badge/license-MIT-0B0B0C?style=flat-square)](LICENSE)
@@ -300,7 +300,7 @@ gild/
 
 ## Testing
 
-42 tests across the three parts. They cover every money path (approval,
+45 tests across the four parts. They cover every money path (approval,
 auto-pay after silence, change requests, give-back, refunds) and each rule
 that blocks the wrong caller or the wrong time. They pass on both gno
 `master` and `chain/mainnet`, the release the Onyx testnet runs.

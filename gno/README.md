@@ -120,7 +120,7 @@ The web app calls these with `vm/qeval` over the public RPC. It has no backend.
 
 ## Test
 
-42 tests across the three parts: every money path (approval, auto-pay after
+45 tests across the four parts: every money path (approval, auto-pay after
 silence, change requests, give-back, refunds) and each rule that blocks the
 wrong caller or the wrong time. They run against a local checkout of
 [gnolang/gno](https://github.com/gnolang/gno) and pass on both `master` and
