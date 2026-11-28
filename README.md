@@ -243,7 +243,13 @@ upload in import order. To point the web app at your deployment, change
 | [#1](https://gildboard.vercel.app/app#/task/1) Test run: confirm Gild pays on approval | Post, take, send work, approve, from `gnokey` | 5 GNOT paid |
 | [#2](https://gildboard.vercel.app/app#/task/2) Try Gild: take this task and send a link | Take and send work from the **Adena wallet in the web app**, approve from `gnokey` | 2 GNOT paid |
 
-Both are labelled as tests. Real tasks are posted from the project wallet.
+Both are labelled as tests. On top of those, six real tasks (#3–#8: translation,
+docs, testing, code, design, review; 65 GNOT locked) were posted from the
+project wallet **through Adena in the web app**, and the first builder joined
+[Builders](https://gildboard.vercel.app/app#/builders) the same way.
+
+Every action has now run on chain from a real browser wallet: connect, post,
+take, send work, get paid, and join Builders.
 
 ## Project structure
 
