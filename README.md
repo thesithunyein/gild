@@ -85,7 +85,6 @@ amounts are too small for lawyers and too important to leave to luck.
 
 ```mermaid
 stateDiagram-v2
-    direction LR
     [*] --> Open: Post (reward locked)
     Open --> Taken: Take
     Open --> Refunded: Cancel
