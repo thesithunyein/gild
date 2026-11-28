@@ -169,10 +169,13 @@ function paintWallet() {
 }
 
 // Sends one MsgCall through Adena. Returns true when the chain accepted it.
-async function call(func, args, sendUgnot = 0) {
+// Some Adena versions never resolve DoContract even after the tx lands, so
+// when a `seen` check is given we also watch the chain and stop waiting as
+// soon as the change shows up there.
+async function call(func, args, sendUgnot = 0, seen = null) {
   if (!wallet.address && !(await connect())) return false;
   if (wallet.chainId !== CHAIN_ID && !(await switchNetwork())) return false;
-  const r = await adena().DoContract({
+  const tx = adena().DoContract({
     messages: [{
       type: "/vm.m_call",
       value: {
@@ -184,12 +187,27 @@ async function call(func, args, sendUgnot = 0) {
       },
     }],
     memo: "",
-  });
+  }).then((r) => ({ r }), (e) => ({ r: { message: e?.message } }));
+  const watch = seen ? watchChain(seen) : new Promise(() => {});
+  const out = await Promise.race([tx, watch]);
+  if (out.seen) return true;
+  const r = out.r;
   if (r?.status !== "success") {
     toast(walletError(r), true, 7000);
     return false;
   }
   return true;
+}
+
+// Polls `seen` for up to 3 minutes. Resolves only when it reports true.
+async function watchChain(seen) {
+  for (let i = 0; i < 90; i++) {
+    await sleep(2000);
+    try {
+      if (await seen()) return { seen: true };
+    } catch {}
+  }
+  return new Promise(() => {});
 }
 
 function walletError(r) {
@@ -472,12 +490,13 @@ async function taskView(id) {
       }
       if (fn === "Cancel" && !confirm("Cancel this task and get the reward back?")) return;
       if (fn === "Release" && !confirm("Give this task back? Someone else can then take it.")) return;
+      const changed = (n) => n && (n.status !== t.status || n.changesAsked !== t.changesAsked || n.workUrl !== t.workUrl);
       busy(b, true);
-      const ok = await call(fn, args);
+      const ok = await call(fn, args, 0, async () => changed(await api.task(t.id)));
       busy(b, false);
       if (!ok) return;
       toast(doneText(fn));
-      await refreshAfter(() => api.task(t.id), (n) => n.status !== t.status || n.changesAsked !== t.changesAsked || n.workUrl !== t.workUrl);
+      await refreshAfter(() => api.task(t.id), changed);
       wallet.balance = await balanceOf(wallet.address);
       paintWallet();
       taskView(t.id);
@@ -603,7 +622,7 @@ function postView() {
     const go = $("#go");
     busy(go, true);
     const before = await api.posted(wallet.address, 0).catch(() => ({ total: 0, items: [] }));
-    const ok = await call("Post", [v.title, v.details, v.done, v.category, deadline], ugnot);
+    const ok = await call("Post", [v.title, v.details, v.done, v.category, deadline], ugnot, async () => (await api.posted(wallet.address, 0)).total > before.total);
     busy(go, false);
     if (!ok) return;
     sessionStorage.removeItem("gild.draft");
