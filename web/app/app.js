@@ -7,6 +7,7 @@ const RPC = "https://rpc.onyx.testnets.gno.land:443";
 const OWNER = "g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
 const REALM = `gno.land/r/${OWNER}/gild/v0`;
 const GNOWEB = `https://onyx.testnets.gno.land/r/${OWNER}/gild/v0`;
+const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
 const FAUCET = "https://faucet.gno.land";
 const UGNOT = 1_000_000;
 const MIN_REWARD = 1; // GNOT
@@ -48,8 +49,8 @@ async function abci(path, data) {
 
 // qeval returns Go-formatted values such as ("{...}" string). Our JSON
 // functions always return a string, so unwrap it and parse twice.
-async function qjson(expr) {
-  const out = (await abci("vm/qeval", `${REALM}.${expr}`)).trim();
+async function qjson(expr, pkg = REALM) {
+  const out = (await abci("vm/qeval", `${pkg}.${expr}`)).trim();
   const m = out.match(/^\("([\s\S]*)" string\)$/);
   if (!m) throw new Error("unexpected chain response");
   return JSON.parse(JSON.parse(`"${m[1]}"`));
@@ -72,6 +73,7 @@ const api = {
   posted: (a, offset = 0) => qjson(`PosterTasksJSON("${addr(a)}", ${int(offset)}, ${PAGE})`),
   doing: (a, offset = 0) => qjson(`DoerTasksJSON("${addr(a)}", ${int(offset)}, ${PAGE})`),
   profile: (a) => qjson(`ProfileJSON("${addr(a)}")`),
+  builders: (offset = 0) => qjson(`BuildersJSON(${int(offset)}, 50)`, BUILDERS),
 };
 function addr(a) {
   if (!ADDR_RE.test(a)) throw new Error("bad address");
@@ -172,7 +174,7 @@ function paintWallet() {
 // Some Adena versions never resolve DoContract even after the tx lands, so
 // when a `seen` check is given we also watch the chain and stop waiting as
 // soon as the change shows up there.
-async function call(func, args, sendUgnot = 0, seen = null) {
+async function call(func, args, sendUgnot = 0, seen = null, pkg = REALM) {
   if (!wallet.address && !(await connect())) return false;
   if (wallet.chainId !== CHAIN_ID && !(await switchNetwork())) return false;
   const tx = adena().DoContract({
@@ -181,7 +183,7 @@ async function call(func, args, sendUgnot = 0, seen = null) {
       value: {
         caller: wallet.address,
         send: sendUgnot > 0 ? `${sendUgnot}ugnot` : "",
-        pkg_path: REALM,
+        pkg_path: pkg,
         func,
         args: args.map(String),
       },
@@ -213,7 +215,7 @@ async function watchChain(seen) {
 function walletError(r) {
   const type = r?.type || "";
   const msg = `${r?.message || ""} ${JSON.stringify(r?.data || "")}`;
-  const gild = msg.match(/gild: ([^"\\\n]+)/);
+  const gild = msg.match(/(?:gild|builders): ([^"\\\n]+)/);
   if (gild) return cap(gild[1].trim()) + ".";
   if (/REJECTED/.test(type)) return "You cancelled in Adena.";
   if (type === "WALLET_LOCKED") return "Unlock Adena and try again.";
@@ -667,6 +669,112 @@ async function profileView(addr) {
   }
 }
 
+// ---------- builders ----------
+
+const LINK_RE = /^https:\/\/[^\s"<>`()[\]|]+$/;
+
+function builderCard(b) {
+  return `<div class="bcard">
+    ${avatar(b.address)}
+    <div class="bmain">
+      <a class="mono" href="#/u/${esc(b.address)}">${esc(short(b.address))}</a>${b.address === wallet.address ? ' <span class="quiet">(you)</span>' : ""}
+      <p>${esc(b.pitch)}</p>
+      ${b.link ? `<a class="blink" href="${esc(b.link)}" target="_blank" rel="noopener nofollow ugc">${esc(b.link.replace(/^https:\/\//, ""))}</a>` : ""}
+    </div>
+    <div class="bstats"><div><b>${b.completed}</b><span>tasks done</span></div><div><b>${gnot(b.earned)}</b><span>GNOT earned</span></div></div>
+  </div>`;
+}
+
+async function buildersView() {
+  view.innerHTML = `
+    <div class="head"><div><h1>Builders</h1><p class="sub">People with proven, paid work. Stats are read live from Gild.</p></div></div>
+    <div class="postgrid">
+      <div class="list" id="blist"><div class="skel"></div><div class="skel"></div></div>
+      <aside class="side" id="bside"><div class="skel" style="height:220px"></div></aside>
+    </div>`;
+
+  let page;
+  try {
+    page = await api.builders(0);
+  } catch (e) {
+    $("#blist").innerHTML = failBox(e);
+    $("#bside").innerHTML = "";
+    return;
+  }
+  $("#blist").innerHTML = page.items.length
+    ? page.items.map(builderCard).join("")
+    : `<div class="empty"><h2>Nobody has joined yet</h2><p>Finish one paid task on Gild, then join here.</p><a class="btn" href="#/">Find work</a></div>`;
+
+  const me = page.items.find((b) => b.address === wallet.address);
+  const side = $("#bside");
+  const about = `<div class="sidebox soft"><p class="eyebrow">How it works</p><ul class="ticks">
+      <li>Only people with a paid Gild task can join</li>
+      <li>Tasks done and GNOT earned come from the Gild contract</li>
+      <li>Nobody can edit them, not even you</li></ul></div>`;
+
+  if (!wallet.address) {
+    side.innerHTML = `<div class="sidebox"><p class="eyebrow">Join the list</p><p class="note" style="margin-bottom:16px">Connect your wallet to check if you can join.</p><button class="btn" id="bc" style="width:100%">Connect wallet</button></div>${about}`;
+    $("#bc").onclick = connect;
+    return;
+  }
+
+  let done = 0;
+  try { done = (await api.profile(wallet.address)).completed; } catch {}
+  if (done < 1) {
+    side.innerHTML = `<div class="sidebox"><p class="eyebrow">Join the list</p><p class="callout">You need one paid task first. Take a task, send the work, and get paid. Then come back.</p><a class="btn" href="#/" style="width:100%;margin-top:14px">Find work</a></div>${about}`;
+    return;
+  }
+
+  side.innerHTML = `<form class="sidebox" id="bj" novalidate>
+      <p class="eyebrow">${me ? "Your entry" : "Join the list"}</p>
+      <p class="note" style="margin-bottom:14px">You have ${done} paid task${done === 1 ? "" : "s"}. ${me ? "Update your pitch or link." : "Tell people what you do."}</p>
+      <div class="field"><label for="pitch">Pitch</label><textarea class="textarea" id="pitch" maxlength="160" style="min-height:84px" placeholder="Gno realms, tests and docs">${esc(me?.pitch)}</textarea><div class="count"><span id="pc">0</span>/160</div></div>
+      <div class="field" style="margin-top:10px"><label for="blinkin">Link (optional)</label><input class="input" id="blinkin" maxlength="200" placeholder="https://github.com/you" value="${esc(me?.link)}"></div>
+      <span class="err" id="berr"></span>
+      <button class="btn gold" id="bjoin" type="submit" style="width:100%;margin-top:14px">${me ? "Update entry" : "Join Builders"}</button>
+      ${me ? `<button class="btn ghost" id="bleave" type="button" style="width:100%;margin-top:8px">Leave the list</button>` : ""}
+    </form>${about}`;
+
+  const pitch = $("#pitch");
+  const count = () => ($("#pc").textContent = pitch.value.trim().length);
+  pitch.addEventListener("input", count);
+  count();
+
+  $("#bj").onsubmit = async (e) => {
+    e.preventDefault();
+    const p = pitch.value.trim();
+    const l = $("#blinkin").value.trim();
+    const err = $("#berr");
+    err.textContent = "";
+    if (!p || p.length > 160) return (err.textContent = "Write a pitch of 1 to 160 characters.");
+    if (/[\u0000-\u001F\u007F]/.test(p)) return (err.textContent = "Remove hidden control characters.");
+    if (l && (!LINK_RE.test(l) || l.length > 200)) return (err.textContent = "Use a link that starts with https:// and has no spaces.");
+    const b = $("#bjoin");
+    busy(b, true);
+    const seen = async () => (await api.builders(0)).items.some((x) => x.address === wallet.address && x.pitch === p && x.link === l);
+    const ok = await call("Join", [p, l], 0, seen, BUILDERS);
+    busy(b, false);
+    if (!ok) return;
+    toast(me ? "Entry updated." : "You are on the list.");
+    await refreshAfter(() => api.builders(0), (pg) => pg.items.some((x) => x.address === wallet.address && x.pitch === p));
+    buildersView();
+  };
+  const leave = $("#bleave");
+  if (leave) {
+    leave.onclick = async () => {
+      if (!confirm("Leave the Builders list? Your Gild record stays.")) return;
+      busy(leave, true);
+      const seen = async () => !(await api.builders(0)).items.some((x) => x.address === wallet.address);
+      const ok = await call("Leave", [], 0, seen, BUILDERS);
+      busy(leave, false);
+      if (!ok) return;
+      toast("You left the list.");
+      await refreshAfter(() => api.builders(0), (pg) => !pg.items.some((x) => x.address === wallet.address));
+      buildersView();
+    };
+  }
+}
+
 async function meView() {
   if (wallet.address) return profileView(wallet.address);
   view.innerHTML = `<div class="empty"><h2>Connect to see your tasks</h2><p>Your posted tasks, taken tasks and earnings.</p><button class="btn" id="c">Connect wallet</button></div>`;
@@ -687,6 +795,7 @@ function route() {
   if (page === "post") { document.title = "Gild — Post a task"; return postView(); }
   if (page === "u") { document.title = "Gild — Builder"; return profileView(decodeURIComponent(arg || "")); }
   if (page === "me") { document.title = "Gild — My tasks"; return meView(); }
+  if (page === "builders") { document.title = "Gild — Builders"; return buildersView(); }
   document.title = "Gild — Find work";
   return boardView();
 }

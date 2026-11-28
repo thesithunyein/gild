@@ -339,7 +339,7 @@ public issue for a vulnerability.
 - [x] Web app with Adena: post, take, send work, approve, claim, cancel
 - [x] gnoweb pages for the board, tasks and profiles
 - [x] Builders: a directory gated by Gild work records (live on Onyx)
-- [ ] Builders page in the web app, with a join button
+- [x] Builders page in the web app, with a join button
 - [ ] Search and category filters on the board
 - [ ] Mainnet deployment when transfers open
 - [ ] More realms built on the work record: grants, bounty programs, gated chats
