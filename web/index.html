@@ -33,6 +33,7 @@ summary::-webkit-details-marker{display:none}details[open] .pl{transform:rotate(
 <div class="navlinks" style="display: flex; align-items: center; gap: 32px; flex-wrap: wrap; font-size: 15px; font-weight: 500">
 <a href="/app">Find work</a>
 <a href="/app#/post">Post a task</a>
+<a href="/app#/builders">Builders</a>
 <a href="#how">How it works</a>
 <a href="/docs">Docs</a>
 </div>
@@ -72,7 +73,7 @@ Post a task
 </div>
 </section>
 
-<section aria-label="How Gild keeps you safe" style="border-top: 1px solid #ECECEC; border-bottom: 1px solid #ECECEC; background: #FFFFFF"><div style="max-width: 1200px; margin: 0 auto; padding: 0 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 32px"><div style="padding: 36px 0"><p style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #0B0B0C">0</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">people holding your money</p></div><div style="padding: 36px 0"><p style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #0B0B0C">1</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">doer per task</p></div><div style="padding: 36px 0"><p style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #8A6A1F">7 days</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">until auto-pay</p></div><div style="padding: 36px 0"><p style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #0B0B0C">100%</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">open source contract</p></div></div></section>
+<section aria-label="Live numbers from the Gild contract" style="border-top: 1px solid #ECECEC; border-bottom: 1px solid #ECECEC; background: #FFFFFF"><div style="max-width: 1200px; margin: 0 auto; padding: 0 32px"><p style="margin: 0; padding-top: 24px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #6B6B70"><span style="width: 7px; height: 7px; border-radius: 999px; background: #1F7A4D; box-shadow: 0 0 0 4px rgba(31,122,77,.15)"></span>Live on Onyx · read from the contract</p><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 32px"><div style="padding: 36px 0"><p id="s-open" style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #0B0B0C; font-variant-numeric: tabular-nums">&nbsp;</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">open tasks</p></div><div style="padding: 36px 0"><p id="s-locked" style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #8A6A1F; font-variant-numeric: tabular-nums">&nbsp;</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">GNOT locked now</p></div><div style="padding: 36px 0"><p id="s-paid" style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #0B0B0C; font-variant-numeric: tabular-nums">&nbsp;</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">GNOT paid to builders</p></div><div style="padding: 36px 0"><p id="s-done" style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #0B0B0C; font-variant-numeric: tabular-nums">&nbsp;</p><p style="margin: 6px 0 0; font-size: 14px; color: #6B6B70">tasks completed</p></div></div></div></section>
 
 <section style="max-width: 1200px; margin: 0 auto; padding: 128px 32px 0">
 <h2 style="margin: 0; font-size: 48px; line-height: 1.08; letter-spacing: -0.04em; font-weight: 600; max-width: 560px">Trust is built in.</h2>
@@ -218,6 +219,25 @@ Post a task
 </footer>
 </div>
 
+<script>
+(async () => {
+  const realm = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0";
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const gnot = (u) => (Number(u) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  try {
+    const res = await fetch("https://rpc.onyx.testnets.gno.land:443", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: btoa(realm + ".StatsJSON()") } }),
+    });
+    const out = atob((await res.json()).result.response.ResponseBase.Data || "");
+    const s = JSON.parse(JSON.parse('"' + out.match(/^\("([\s\S]*)" string\)/)[1] + '"'));
+    set("s-open", s.open); set("s-locked", gnot(s.locked)); set("s-paid", gnot(s.paid)); set("s-done", s.completed);
+  } catch {
+    ["s-open", "s-locked", "s-paid", "s-done"].forEach((id) => set(id, "—"));
+  }
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="/hero3d.js"></script>
 </body>
