@@ -19,6 +19,24 @@ summary::-webkit-details-marker{display:none}details[open] .pl{transform:rotate(
 <style>
 @media (max-width: 640px){h1{font-size:52px!important}h2{font-size:36px!important}.navlinks{display:none!important}.hv{height:420px!important}}
 </style>
+<style>
+.flow{position:relative;margin-top:56px;display:grid;grid-template-columns:220px 1fr 240px;gap:0 56px;align-items:center}
+.flines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.fcol{display:grid;gap:12px;position:relative;z-index:1}
+.fhead{margin:0 0 6px;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#6B6B70}
+.fpill{padding:14px 16px;background:#FFF;border:1px solid #ECECEC;border-radius:12px;font-size:14px;color:#3A3A3F;transition:border-color .4s,box-shadow .4s}
+.fpill b{font-weight:600;color:#0B0B0C}
+.fpill.on{border-color:#D1A64F;box-shadow:0 0 0 4px rgba(209,166,79,.12)}
+.fgrid{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto;gap:24px 40px}
+.fcard{background:#FFF;border:1px solid #ECECEC;border-radius:20px;padding:20px 20px 24px;text-align:center;transition:border-color .4s,box-shadow .4s,transform .4s}
+.fcard.on{border-color:#0B0B0C;box-shadow:0 18px 40px -24px rgba(11,11,12,.35);transform:translateY(-2px)}
+.flab{margin:0;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#8A6A1F}
+.fcv{display:block;margin:14px auto 6px;width:160px;height:120px}
+.fcard h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.fsub{margin:6px 0 0;font-size:14px;color:#6B6B70}
+@media (max-width:960px){.flow{grid-template-columns:1fr;gap:28px}.flines{display:none}.fcol{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.fhead{grid-column:1/-1}.fgrid{grid-auto-flow:row;grid-template-rows:none;gap:16px}}
+@media (max-width:520px){.fgrid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 
@@ -107,28 +125,17 @@ Post a task
 <h2 style="margin: 0; font-size: 48px; line-height: 1.08; letter-spacing: -0.04em; font-weight: 600">Four steps. No chasing.</h2>
 <p style="margin: 0; font-size: 16px; color: #6B6B70">From post to payout.</p>
 </div>
-<ol style="list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; border-top: 1px solid #0B0B0C">
-<li style="padding: 28px 28px 0 0">
-<p style="margin: 0; font-size: 13px; font-weight: 500; color: #8A6A1F">01</p>
-<h3 style="margin: 16px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em">Post and lock</h3>
-<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #6B6B70">Describe the task. Lock the reward.</p>
-</li>
-<li style="padding: 28px 28px 0 0">
-<p style="margin: 0; font-size: 13px; font-weight: 500; color: #8A6A1F">02</p>
-<h3 style="margin: 16px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em">Someone takes it</h3>
-<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #6B6B70">One doer per task. No bidding wars.</p>
-</li>
-<li style="padding: 28px 28px 0 0">
-<p style="margin: 0; font-size: 13px; font-weight: 500; color: #8A6A1F">03</p>
-<h3 style="margin: 16px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em">Work is sent</h3>
-<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #6B6B70">A link to the result. Ask for changes once.</p>
-</li>
-<li style="padding: 28px 28px 0 0">
-<p style="margin: 0; font-size: 13px; font-weight: 500; color: #8A6A1F">04</p>
-<h3 style="margin: 16px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em">Approve and pay</h3>
-<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #6B6B70">Payment lands in seconds.</p>
-</li>
-</ol>
+<div class="flow" id="flow">
+<svg class="flines" aria-hidden="true"></svg>
+<div class="fcol fin"><p class="fhead">What the poster sets</p><div class="fpill">Reward in GNOT</div><div class="fpill">Task and what done means</div><div class="fpill">Deadline</div></div>
+<div class="fgrid">
+<div class="fcard" data-step="0"><p class="flab">01 · Lock</p><canvas class="fcv" data-shape="0" width="160" height="120" aria-hidden="true"></canvas><h3>Post and lock</h3><p class="fsub">The realm holds the reward.</p></div>
+<div class="fcard" data-step="1"><p class="flab">02 · Take</p><canvas class="fcv" data-shape="1" width="160" height="120" aria-hidden="true"></canvas><h3>Someone takes it</h3><p class="fsub">One doer. No bidding wars.</p></div>
+<div class="fcard" data-step="2"><p class="flab">03 · Prove</p><canvas class="fcv" data-shape="2" width="160" height="120" aria-hidden="true"></canvas><h3>Work is sent</h3><p class="fsub">A link to the result.</p></div>
+<div class="fcard" data-step="3"><p class="flab">04 · Pay</p><canvas class="fcv" data-shape="3" width="160" height="120" aria-hidden="true"></canvas><h3>Approve and pay</h3><p class="fsub">Paid in seconds.</p></div>
+</div>
+<div class="fcol fout"><p class="fhead">How it ends</p><div class="fpill"><b>Approved</b> · doer paid</div><div class="fpill"><b>7 days silent</b> · doer paid</div><div class="fpill"><b>Never taken</b> · full refund</div></div>
+</div>
 </section>
 
 <section style="max-width: 1200px; margin: 0 auto; padding: 128px 32px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px">
@@ -240,5 +247,6 @@ Post a task
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="/hero3d.js"></script>
+<script src="/flow.js" defer></script>
 </body>
 </html>
