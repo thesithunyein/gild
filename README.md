@@ -233,7 +233,7 @@ upload in import order. To point the web app at your deployment, change
 | --- | --- | --- |
 | Board realm | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
-| Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | 🟡 Built and tested, deploy pending |
+| Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | ✅ Live on Onyx |
 | Web app | [gildboard.vercel.app](https://gildboard.vercel.app/app) | ✅ Live on Vercel |
 
 **On chain so far.** The full flow has been run end to end on Onyx:
@@ -338,7 +338,7 @@ public issue for a vulnerability.
 - [x] Reusable work-record package
 - [x] Web app with Adena: post, take, send work, approve, claim, cancel
 - [x] gnoweb pages for the board, tasks and profiles
-- [x] Builders: a directory gated by Gild work records
+- [x] Builders: a directory gated by Gild work records (live on Onyx)
 - [ ] Builders page in the web app, with a join button
 - [ ] Search and category filters on the board
 - [ ] Mainnet deployment when transfers open

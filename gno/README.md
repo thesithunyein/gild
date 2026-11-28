@@ -21,7 +21,7 @@ Namespace: `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`
 | --- | --- | --- |
 | Board realm | [gild/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | Live |
 | Work records | [rep/v0](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | Live |
-| Builders realm | [builders/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | Built and tested, deploy pending |
+| Builders realm | [builders/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | Live |
 
 ## Money rules
 
