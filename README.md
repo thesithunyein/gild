@@ -236,7 +236,7 @@ upload in import order. To point the web app at your deployment, change
 | Board realm | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
 | Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | ✅ Live on Onyx |
-| Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ⏳ Deployed, waiting for package approval |
+| Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ✅ Live |
 | Web app | [gildboard.vercel.app](https://gildboard.vercel.app/app) | ✅ Live on Vercel |
 
 **On chain so far.** The full flow has been run end to end on Onyx:
