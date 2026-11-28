@@ -8,6 +8,7 @@ const OWNER = "g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
 const REALM = `gno.land/r/${OWNER}/gild/v0`;
 const GNOWEB = `https://onyx.testnets.gno.land/r/${OWNER}/gild/v0`;
 const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
+const PROFILES = `gno.land/r/${OWNER}/builders/v1`;
 const FAUCET = "https://faucet.gno.land";
 const UGNOT = 1_000_000;
 const MIN_REWARD = 1; // GNOT
@@ -640,144 +641,369 @@ function postView() {
   };
 }
 
-async function profileView(addr) {
-  if (!ADDR_RE.test(addr)) {
+// ---------- builder profiles ----------
+//
+// Profiles live in builders/v1. Until that realm is enabled on the network,
+// or for people who joined the older v0 list and have not saved a profile
+// yet, we fall back to the v0 entry (pitch + link) so nobody disappears.
+
+const LINK_RE = /^https:\/\/[^\s"<>`()[\]|]+$/;
+const GH_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
+const X_RE = /^[A-Za-z0-9_]{1,15}$/;
+const SKILL_RE = /^[a-z0-9 +#.-]{1,24}$/;
+const LIMITS = { name: 40, headline: 160, bio: 600, skills: 6 };
+const SUGGEST = ["gno", "go", "rust", "typescript", "react", "solidity", "docs", "design", "testing", "translation"];
+
+let v1State = null; // null = unknown, true = live, false = not enabled yet
+async function v1Live() {
+  if (v1State !== null) return v1State;
+  try { await qjson("BuildersJSON(0, 1)", PROFILES); v1State = true; } catch { v1State = false; }
+  return v1State;
+}
+
+function fromV0(b) {
+  return {
+    address: b.address, name: "", headline: b.pitch, bio: "", skills: [], website: b.link,
+    github: "", x: "", open: false, completed: b.completed, earned: b.earned,
+    joinedAt: b.joinedAt, updatedAt: b.joinedAt, legacy: true,
+  };
+}
+
+const people = {
+  async list() {
+    const [v1, v0] = await Promise.all([
+      (await v1Live()) ? qjson("BuildersJSON(0, 50)", PROFILES) : Promise.resolve({ items: [] }),
+      api.builders(0).catch(() => ({ items: [] })),
+    ]);
+    const have = new Set(v1.items.map((b) => b.address));
+    return [...v1.items, ...v0.items.filter((b) => !have.has(b.address)).map(fromV0)];
+  },
+  async one(a) {
+    if (await v1Live()) {
+      const p = await qjson(`ProfileJSON("${addr(a)}")`, PROFILES);
+      if (p) return p;
+    }
+    const v0 = await api.builders(0).catch(() => ({ items: [] }));
+    const old = v0.items.find((b) => b.address === a);
+    return old ? fromV0(old) : null;
+  },
+};
+
+const ICON = {
+  web: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>`,
+  code: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>`,
+  at: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.3 6.7"/></svg>`,
+  share: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`,
+  edit: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`,
+  copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`,
+  search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
+};
+
+function displayName(p) { return p.name || short(p.address); }
+function openBadge(p) { return p.open ? `<span class="openb">Open to work</span>` : ""; }
+function skillTags(skills, max = 6) {
+  return skills?.length ? `<div class="tags">${skills.slice(0, max).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>` : "";
+}
+function linkRow(p) {
+  const out = [];
+  if (p.website) out.push(`<a class="lnk" href="${esc(p.website)}" target="_blank" rel="noopener nofollow ugc">${ICON.web}${esc(p.website.replace(/^https:\/\//, "").replace(/\/$/, ""))}</a>`);
+  if (p.github) out.push(`<a class="lnk" href="https://github.com/${esc(p.github)}" target="_blank" rel="noopener nofollow">${ICON.code}${esc(p.github)}</a>`);
+  if (p.x) out.push(`<a class="lnk" href="https://x.com/${esc(p.x)}" target="_blank" rel="noopener nofollow">${ICON.at}${esc(p.x)}</a>`);
+  return out.length ? `<div class="lnks">${out.join("")}</div>` : "";
+}
+
+function builderCard(p, opts = {}) {
+  const tag = opts.static ? "div" : "a";
+  const href = opts.static ? "" : ` href="#/u/${esc(p.address)}"`;
+  return `<${tag} class="bcard"${href}>
+    ${avatar(p.address)}
+    <div class="bmain">
+      <div class="bname"><b>${esc(displayName(p))}</b>${p.address === wallet.address ? '<span class="quiet">you</span>' : ""}${openBadge(p)}</div>
+      <p>${esc(p.headline) || '<span class="quiet">Your headline shows here.</span>'}</p>
+      ${skillTags(p.skills)}
+    </div>
+    <div class="bstats"><div><b>${p.completed}</b><span>tasks done</span></div><div><b>${gnot(p.earned)}</b><span>GNOT earned</span></div></div>
+  </${tag}>`;
+}
+
+async function share(a) {
+  const url = `${location.origin}/app#/u/${a}`;
+  try {
+    if (navigator.share && matchMedia("(pointer:coarse)").matches) await navigator.share({ title: "Gild profile", url });
+    else { await navigator.clipboard.writeText(url); toast("Profile link copied."); }
+  } catch {}
+}
+
+// ----- profile page -----
+
+async function profileView(a) {
+  if (!ADDR_RE.test(a)) {
     view.innerHTML = `<div class="empty"><h2>That is not a Gno.land address</h2><p>Addresses start with g1.</p><a class="btn" href="#/">Back to the board</a></div>`;
     return;
   }
-  const mine = addr === wallet.address;
-  view.innerHTML = `<a class="back" href="#/">← Board</a><div class="skel" style="height:240px"></div>`;
+  const mine = a === wallet.address;
+  view.innerHTML = `<a class="back" href="#/builders">← Builders</a><div class="skel" style="height:220px"></div><div class="skel" style="height:96px;margin-top:16px"></div>`;
   try {
-    const [p, posted, doing] = await Promise.all([api.profile(addr), api.posted(addr), api.doing(addr)]);
+    const [rec, bp, posted, doing] = await Promise.all([api.profile(a), people.one(a), api.posted(a), api.doing(a)]);
     const section = (title, page, empty) => `<section><h2>${title} <span class="quiet" style="font-weight:500">${page.total}</span></h2><div class="list">${page.items.length ? page.items.map(card).join("") : `<div class="empty" style="padding:32px"><p style="margin:0">${empty}</p></div>`}</div></section>`;
+    const actions = mine
+      ? `<a class="btn gold" href="#/edit">${ICON.edit}${bp && !bp.legacy ? "Edit profile" : "Create profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button>`
+      : `<button class="btn ghost" id="shr">${ICON.share}Share</button><a class="btn" href="#/post">Post a task</a>`;
+    const nudge = mine && (!bp || bp.legacy)
+      ? rec.completed > 0
+        ? `<div class="callout ok" style="margin-bottom:28px">You have paid work on record. <a href="#/edit"><b>Create your builder profile</b></a> so people can find you.</div>`
+        : `<div class="callout" style="margin-bottom:28px">Finish one paid task to unlock a builder profile. <a href="#/"><b>Find work</b></a></div>`
+      : "";
     view.innerHTML = `
-      <a class="back" href="#/">← Board</a>
-      <div class="prof">${avatar(addr)}<div><h1 style="font-size:32px">${mine ? "Your work" : "Builder"}</h1><div class="mono quiet" style="margin-top:6px;overflow-wrap:anywhere">${esc(addr)}</div></div></div>
+      <a class="back" href="#/builders">← Builders</a>
+      ${nudge}
+      <section class="phero">
+        <div class="phead">
+          ${avatar(a)}
+          <div class="pid">
+            <div class="bname"><h1>${esc(bp?.name || (mine ? "Your work" : "Builder"))}</h1>${bp ? openBadge(bp) : ""}</div>
+            ${bp?.headline ? `<p class="phl">${esc(bp.headline)}</p>` : ""}
+            <button class="addr mono" id="cpy" title="Copy address">${esc(short(a))}${ICON.copy}</button>
+          </div>
+          <div class="pact">${actions}</div>
+        </div>
+        ${bp?.bio ? `<p class="pbio">${esc(bp.bio)}</p>` : ""}
+        ${bp ? skillTags(bp.skills) : ""}
+        ${bp ? linkRow(bp) : ""}
+        ${bp && !bp.legacy ? `<p class="note" style="margin-top:18px">Profile updated ${esc(rel(bp.updatedAt))} · on the list since ${esc(new Date(bp.joinedAt * 1000).toLocaleDateString("en-US", { month: "short", year: "numeric" }))}</p>` : ""}
+      </section>
       <div class="stats">
-        <div class="stat"><b>${p.completed}</b><span>Tasks done</span></div>
-        <div class="stat"><b>${gnot(p.earned)}</b><span>GNOT earned</span></div>
-        <div class="stat"><b>${p.posted}</b><span>Tasks paid out</span></div>
-        <div class="stat"><b>${gnot(p.spent)}</b><span>GNOT paid</span></div>
+        <div class="stat"><b>${rec.completed}</b><span>Tasks done</span></div>
+        <div class="stat"><b>${gnot(rec.earned)}</b><span>GNOT earned</span></div>
+        <div class="stat"><b>${rec.posted}</b><span>Tasks paid out</span></div>
+        <div class="stat"><b>${gnot(rec.spent)}</b><span>GNOT paid</span></div>
       </div>
       <div class="cols">
         ${section(mine ? "Tasks you took" : "Tasks taken", doing, mine ? `None yet. <a href="#/">Find work</a>.` : "None yet.")}
         ${section(mine ? "Tasks you posted" : "Tasks posted", posted, mine ? `None yet. <a href="#/post">Post a task</a>.` : "None yet.")}
       </div>
-      <p class="note" style="margin-top:40px">This record lives on chain. Other Gno.land apps can read it with <span class="mono">Completed(addr)</span> and <span class="mono">HasCompleted(addr, n)</span>.</p>`;
+      <p class="note" style="margin-top:40px">Tasks and earnings come straight from the Gild contract. Nobody can edit them, including the builder. Other Gno.land apps can read them with <span class="mono">Completed(addr)</span> and <span class="mono">HasCompleted(addr, n)</span>.</p>`;
+    if (bp?.name) document.title = `Gild — ${bp.name}`;
+    $("#shr").onclick = () => share(a);
+    $("#cpy").onclick = async () => { try { await navigator.clipboard.writeText(a); toast("Address copied."); } catch {} };
   } catch (e) {
     view.innerHTML = failBox(e);
   }
 }
 
-// ---------- builders ----------
-
-const LINK_RE = /^https:\/\/[^\s"<>`()[\]|]+$/;
-
-function builderCard(b) {
-  return `<div class="bcard">
-    ${avatar(b.address)}
-    <div class="bmain">
-      <a class="mono" href="#/u/${esc(b.address)}">${esc(short(b.address))}</a>${b.address === wallet.address ? ' <span class="quiet">(you)</span>' : ""}
-      <p>${esc(b.pitch)}</p>
-      ${b.link ? `<a class="blink" href="${esc(b.link)}" target="_blank" rel="noopener nofollow ugc">${esc(b.link.replace(/^https:\/\//, ""))}</a>` : ""}
-    </div>
-    <div class="bstats"><div><b>${b.completed}</b><span>tasks done</span></div><div><b>${gnot(b.earned)}</b><span>GNOT earned</span></div></div>
-  </div>`;
-}
+// ----- directory -----
 
 async function buildersView() {
   view.innerHTML = `
-    <div class="head"><div><h1>Builders</h1><p class="sub">People with proven, paid work. Stats are read live from Gild.</p></div></div>
+    <div class="head"><div><h1>Builders</h1><p class="sub">People with paid work on Gild. Their numbers come from the contract, so they can't be padded.</p></div><div id="bme"></div></div>
+    <div class="dirbar">
+      <label class="search">${ICON.search}<input id="q" type="search" placeholder="Search names, skills or headlines" autocomplete="off"></label>
+      <label class="switch sm"><input type="checkbox" id="onlyopen"><span></span>Open to work</label>
+      <select class="select" id="sort" aria-label="Sort"><option value="tasks">Most tasks</option><option value="earned">Most earned</option><option value="new">Newest</option></select>
+    </div>
+    <div class="chips" id="skills" style="margin-bottom:20px"></div>
+    <div class="list" id="blist"><div class="skel"></div><div class="skel"></div></div>`;
+
+  const me = $("#bme");
+  if (wallet.address) me.innerHTML = `<a class="btn ghost" href="#/edit">${ICON.edit}Your profile</a>`;
+  else { me.innerHTML = `<button class="btn ghost" id="bc">Connect to join</button>`; $("#bc").onclick = connect; }
+
+  let all;
+  try { all = await people.list(); } catch (e) { $("#blist").innerHTML = failBox(e); return; }
+
+  const counts = {};
+  all.forEach((p) => p.skills.forEach((s) => (counts[s] = (counts[s] || 0) + 1)));
+  const top = Object.keys(counts).sort((x, y) => counts[y] - counts[x]).slice(0, 10);
+  let skill = "";
+  const chips = $("#skills");
+  const paintChips = () => {
+    chips.innerHTML = top.length ? [`<button class="chip${skill ? "" : " on"}" data-s="">All</button>`, ...top.map((s) => `<button class="chip${skill === s ? " on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`)].join("") : "";
+  };
+  chips.onclick = (e) => { const b = e.target.closest("[data-s]"); if (!b) return; skill = b.dataset.s; paintChips(); paint(); };
+
+  const paint = () => {
+    const q = $("#q").value.trim().toLowerCase();
+    const open = $("#onlyopen").checked;
+    const sort = $("#sort").value;
+    let list = all.filter((p) =>
+      (!open || p.open) &&
+      (!skill || p.skills.includes(skill)) &&
+      (!q || [p.name, p.headline, p.address, ...p.skills].join(" ").toLowerCase().includes(q)));
+    list.sort((x, y) => sort === "new" ? y.joinedAt - x.joinedAt : sort === "earned" ? y.earned - x.earned : y.completed - x.completed || y.earned - x.earned);
+    $("#blist").innerHTML = !all.length
+      ? `<div class="empty"><h2>Nobody has joined yet</h2><p>Finish one paid task on Gild, then make your profile.</p><a class="btn" href="#/">Find work</a></div>`
+      : list.length ? list.map((p) => builderCard(p)).join("")
+      : `<div class="empty"><h2>No one matches</h2><p>Try a different search or skill.</p></div>`;
+  };
+  paintChips();
+  paint();
+  $("#q").oninput = paint;
+  $("#onlyopen").onchange = paint;
+  $("#sort").onchange = paint;
+}
+
+// ----- editor -----
+
+async function editView() {
+  if (!wallet.address) {
+    view.innerHTML = `<div class="empty"><h2>Connect to edit your profile</h2><p>Your profile is tied to your wallet address. Only you can change it.</p><button class="btn" id="c">Connect wallet</button></div>`;
+    $("#c").onclick = connect;
+    return;
+  }
+  view.innerHTML = `<div class="skel" style="height:420px"></div>`;
+  let rec, cur, live;
+  try {
+    [rec, cur, live] = await Promise.all([api.profile(wallet.address), people.one(wallet.address), v1Live()]);
+  } catch (e) { view.innerHTML = failBox(e); return; }
+
+  if (rec.completed < 1) {
+    view.innerHTML = `<a class="back" href="#/builders">← Builders</a><div class="empty"><h2>Finish one paid task first</h2><p>Builder profiles are only for people with paid work on Gild. It keeps the list honest.</p><a class="btn" href="#/">Find work</a></div>`;
+    return;
+  }
+
+  const legacy = !cur || cur.legacy;
+  const s = {
+    name: legacy ? "" : cur.name,
+    headline: cur?.headline || "",
+    bio: legacy ? "" : cur.bio,
+    skills: legacy ? [] : [...cur.skills],
+    website: cur?.website || "",
+    github: legacy ? "" : cur.github,
+    x: legacy ? "" : cur.x,
+    open: legacy ? true : cur.open,
+  };
+
+  view.innerHTML = `
+    <a class="back" href="#/u/${esc(wallet.address)}">← Your profile</a>
+    <div class="head"><div><h1>${legacy ? "Create your profile" : "Edit profile"}</h1><p class="sub">This is what people see on the Builders list. Your tasks and earnings are added from Gild.</p></div></div>
+    ${live ? "" : `<div class="callout warn" style="margin-bottom:24px">Profiles are waiting to be enabled on Gno.land. You can fill this in now; saving opens once the network enables it.</div>`}
+    ${legacy && cur ? `<div class="callout" style="margin-bottom:24px">We filled in your headline and link from your old entry. Add a name and skills to finish.</div>` : ""}
     <div class="postgrid">
-      <div class="list" id="blist"><div class="skel"></div><div class="skel"></div></div>
-      <aside class="side" id="bside"><div class="skel" style="height:220px"></div></aside>
+      <form class="form" id="pf" novalidate>
+        <div class="row2">
+          <div class="field"><label for="f-name">Name</label><input class="input" id="f-name" maxlength="40" placeholder="Ada Lovelace" autocomplete="name"><span class="err" data-for="name"></span></div>
+          <div class="field"><label>Availability</label><label class="switch"><input type="checkbox" id="f-open"><span></span>Open to work</label></div>
+        </div>
+        <div class="field"><label for="f-headline">Headline</label><input class="input" id="f-headline" maxlength="160" placeholder="Gno realms, tests and docs"><div class="count"><span id="c-headline">0</span>/160</div><span class="err" data-for="headline"></span></div>
+        <div class="field"><label for="f-bio">About <span class="quiet" style="font-weight:400">(optional)</span></label><textarea class="textarea" id="f-bio" maxlength="600" placeholder="What you've built, what you like working on, how to reach you."></textarea><div class="count"><span id="c-bio">0</span>/600</div><span class="err" data-for="bio"></span></div>
+        <div class="field"><label for="f-skill">Skills <span class="quiet" style="font-weight:400">(up to 6)</span></label>
+          <div class="taginput" id="ti"><span id="tlist"></span><input id="f-skill" maxlength="24" placeholder="Type a skill, press Enter"></div>
+          <div class="chips" id="sugg"></div><span class="err" data-for="skills"></span></div>
+        <div class="field"><label for="f-website">Website <span class="quiet" style="font-weight:400">(optional)</span></label><input class="input" id="f-website" maxlength="200" placeholder="https://you.dev" inputmode="url"><span class="err" data-for="website"></span></div>
+        <div class="row2">
+          <div class="field"><label for="f-github">GitHub <span class="quiet" style="font-weight:400">(optional)</span></label><div class="affix"><span>github.com/</span><input class="input" id="f-github" maxlength="39" placeholder="username"></div><span class="err" data-for="github"></span></div>
+          <div class="field"><label for="f-x">X <span class="quiet" style="font-weight:400">(optional)</span></label><div class="affix"><span>@</span><input class="input" id="f-x" maxlength="15" placeholder="handle"></div><span class="err" data-for="x"></span></div>
+        </div>
+        <div class="formbar">
+          <button class="btn gold" id="save" type="submit"${live ? "" : " disabled"}>${legacy ? "Publish profile" : "Save changes"}</button>
+          <a class="btn ghost" href="#/u/${esc(wallet.address)}">Cancel</a>
+          ${!legacy ? `<button class="btn danger" id="leave" type="button" style="margin-left:auto">Remove from list</button>` : ""}
+        </div>
+        <p class="note">Saving sends one transaction from your wallet. Only your address can change this profile.</p>
+      </form>
+      <aside class="side">
+        <p class="eyebrow">Preview</p>
+        <div id="pv"></div>
+        <div class="sidebox soft"><p class="eyebrow">Good profiles</p><ul class="ticks">
+          <li>Say what you do in the headline, not your job title</li>
+          <li>Pick skills people search for, like gno or docs</li>
+          <li>Link to work people can check</li></ul></div>
+      </aside>
     </div>`;
 
-  let page;
-  try {
-    page = await api.builders(0);
-  } catch (e) {
-    $("#blist").innerHTML = failBox(e);
-    $("#bside").innerHTML = "";
-    return;
-  }
-  $("#blist").innerHTML = page.items.length
-    ? page.items.map(builderCard).join("")
-    : `<div class="empty"><h2>Nobody has joined yet</h2><p>Finish one paid task on Gild, then join here.</p><a class="btn" href="#/">Find work</a></div>`;
+  const f = (k) => $(`#f-${k}`);
+  f("name").value = s.name; f("headline").value = s.headline; f("bio").value = s.bio;
+  f("website").value = s.website; f("github").value = s.github; f("x").value = s.x; f("open").checked = s.open;
 
-  const me = page.items.find((b) => b.address === wallet.address);
-  const side = $("#bside");
-  const about = `<div class="sidebox soft"><p class="eyebrow">How it works</p><ul class="ticks">
-      <li>Only people with a paid Gild task can join</li>
-      <li>Tasks done and GNOT earned come from the Gild contract</li>
-      <li>Nobody can edit them, not even you</li></ul></div>`;
-
-  if (!wallet.address) {
-    side.innerHTML = `<div class="sidebox"><p class="eyebrow">Join the list</p><p class="note" style="margin-bottom:16px">Connect your wallet to check if you can join.</p><button class="btn" id="bc" style="width:100%">Connect wallet</button></div>${about}`;
-    $("#bc").onclick = connect;
-    return;
-  }
-
-  let done = 0;
-  try { done = (await api.profile(wallet.address)).completed; } catch {}
-  if (done < 1) {
-    side.innerHTML = `<div class="sidebox"><p class="eyebrow">Join the list</p><p class="callout">You need one paid task first. Take a task, send the work, and get paid. Then come back.</p><a class="btn" href="#/" style="width:100%;margin-top:14px">Find work</a></div>${about}`;
-    return;
-  }
-
-  side.innerHTML = `<form class="sidebox" id="bj" novalidate>
-      <p class="eyebrow">${me ? "Your entry" : "Join the list"}</p>
-      <p class="note" style="margin-bottom:14px">You have ${done} paid task${done === 1 ? "" : "s"}. ${me ? "Update your pitch or link." : "Tell people what you do."}</p>
-      <div class="field"><label for="pitch">Pitch</label><textarea class="textarea" id="pitch" maxlength="160" style="min-height:84px" placeholder="Gno realms, tests and docs">${esc(me?.pitch)}</textarea><div class="count"><span id="pc">0</span>/160</div></div>
-      <div class="field" style="margin-top:10px"><label for="blinkin">Link (optional)</label><input class="input" id="blinkin" maxlength="200" placeholder="https://github.com/you" value="${esc(me?.link)}"></div>
-      <span class="err" id="berr"></span>
-      <button class="btn gold" id="bjoin" type="submit" style="width:100%;margin-top:14px">${me ? "Update entry" : "Join Builders"}</button>
-      ${me ? `<button class="btn ghost" id="bleave" type="button" style="width:100%;margin-top:8px">Leave the list</button>` : ""}
-    </form>${about}`;
-
-  const pitch = $("#pitch");
-  const count = () => ($("#pc").textContent = pitch.value.trim().length);
-  pitch.addEventListener("input", count);
-  count();
-
-  $("#bj").onsubmit = async (e) => {
-    e.preventDefault();
-    const p = pitch.value.trim();
-    const l = $("#blinkin").value.trim();
-    const err = $("#berr");
-    err.textContent = "";
-    if (!p || p.length > 160) return (err.textContent = "Write a pitch of 1 to 160 characters.");
-    if (/[\u0000-\u001F\u007F]/.test(p)) return (err.textContent = "Remove hidden control characters.");
-    if (l && (!LINK_RE.test(l) || l.length > 200)) return (err.textContent = "Use a link that starts with https:// and has no spaces.");
-    const b = $("#bjoin");
-    busy(b, true);
-    const seen = async () => (await api.builders(0)).items.some((x) => x.address === wallet.address && x.pitch === p && x.link === l);
-    const ok = await call("Join", [p, l], 0, seen, BUILDERS);
-    busy(b, false);
-    if (!ok) return;
-    toast(me ? "Entry updated." : "You are on the list.");
-    await refreshAfter(() => api.builders(0), (pg) => pg.items.some((x) => x.address === wallet.address && x.pitch === p));
-    buildersView();
+  const errs = () => {
+    const e = {};
+    if (!s.name || s.name.length > LIMITS.name) e.name = "Add a name, up to 40 characters.";
+    if (!s.headline || s.headline.length > LIMITS.headline) e.headline = "Add a headline, up to 160 characters.";
+    if (s.bio.length > LIMITS.bio) e.bio = "Keep it under 600 characters.";
+    if (/[\u0000-\u0009\u000B-\u001F\u007F]/.test(s.name + s.headline + s.bio)) e.bio = "Remove hidden control characters.";
+    if (s.skills.length > LIMITS.skills) e.skills = "Up to 6 skills.";
+    if (s.website && (!LINK_RE.test(s.website) || s.website.length > 200)) e.website = "Use a link that starts with https://";
+    if (s.github && !GH_RE.test(s.github)) e.github = "Just the username, like octocat.";
+    if (s.x && !X_RE.test(s.x)) e.x = "Just the handle, letters, numbers or _.";
+    return e;
   };
-  const leave = $("#bleave");
-  if (leave) {
-    leave.onclick = async () => {
-      if (!confirm("Leave the Builders list? Your Gild record stays.")) return;
-      busy(leave, true);
-      const seen = async () => !(await api.builders(0)).items.some((x) => x.address === wallet.address);
-      const ok = await call("Leave", [], 0, seen, BUILDERS);
-      busy(leave, false);
-      if (!ok) return;
-      toast("You left the list.");
-      await refreshAfter(() => api.builders(0), (pg) => !pg.items.some((x) => x.address === wallet.address));
-      buildersView();
+  let touched = false;
+  const paint = () => {
+    $("#c-headline").textContent = s.headline.length;
+    $("#c-bio").textContent = s.bio.length;
+    $("#tlist").innerHTML = s.skills.map((t, i) => `<span class="tag">${esc(t)}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">×</button></span>`).join("");
+    f("skill").hidden = s.skills.length >= LIMITS.skills;
+    $("#sugg").innerHTML = SUGGEST.filter((t) => !s.skills.includes(t)).slice(0, 7).map((t) => `<button type="button" class="chip sm" data-add="${t}">+ ${t}</button>`).join("");
+    $("#sugg").hidden = s.skills.length >= LIMITS.skills;
+    const preview = { address: wallet.address, ...s, name: s.name || "Your name", completed: rec.completed, earned: rec.earned };
+    $("#pv").innerHTML = builderCard(preview, { static: true }) + (s.bio || s.website || s.github || s.x ? `<div class="sidebox">${s.bio ? `<p class="pbio" style="margin:0 0 12px">${esc(s.bio)}</p>` : ""}${linkRow(s)}</div>` : "");
+    const e = touched ? errs() : {};
+    document.querySelectorAll("[data-for]").forEach((el) => (el.textContent = e[el.dataset.for] || ""));
+  };
+  const addSkill = (raw) => {
+    const t = raw.trim().toLowerCase().replace(/,+$/, "");
+    if (!t) return;
+    if (!SKILL_RE.test(t)) { touched = true; $('[data-for="skills"]').textContent = "Letters, numbers, spaces and + # . - only, up to 24."; return; }
+    if (!s.skills.includes(t) && s.skills.length < LIMITS.skills) s.skills.push(t);
+    f("skill").value = "";
+    paint();
+  };
+
+  for (const k of ["name", "headline", "bio", "website"]) f(k).addEventListener("input", () => { s[k] = f(k).value.replace(/\r\n/g, "\n").trim(); paint(); });
+  f("github").addEventListener("input", () => { s.github = f("github").value.trim().replace(/^@/, "").replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, ""); paint(); });
+  f("x").addEventListener("input", () => { s.x = f("x").value.trim().replace(/^@/, "").replace(/^https?:\/\/(x|twitter)\.com\//i, ""); paint(); });
+  f("open").onchange = () => { s.open = f("open").checked; paint(); };
+  f("skill").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addSkill(f("skill").value); }
+    else if (e.key === "Backspace" && !f("skill").value && s.skills.length) { s.skills.pop(); paint(); }
+  });
+  f("skill").addEventListener("blur", () => addSkill(f("skill").value));
+  $("#ti").onclick = (e) => {
+    const b = e.target.closest("[data-i]");
+    if (b) { s.skills.splice(+b.dataset.i, 1); paint(); } else f("skill").focus();
+  };
+  $("#sugg").onclick = (e) => { const b = e.target.closest("[data-add]"); if (b) addSkill(b.dataset.add); };
+  paint();
+
+  $("#pf").onsubmit = async (e) => {
+    e.preventDefault();
+    touched = true;
+    paint();
+    const bad = errs();
+    const first = Object.keys(bad)[0];
+    if (first) { (f(first === "skills" ? "skill" : first) || f("name")).focus(); return; }
+    const btn = $("#save");
+    busy(btn, true);
+    const want = JSON.stringify([s.name, s.headline, s.bio, s.skills, s.website, s.github, s.x, s.open]);
+    const seen = async () => {
+      const p = await qjson(`ProfileJSON("${wallet.address}")`, PROFILES);
+      return p && JSON.stringify([p.name, p.headline, p.bio, p.skills, p.website, p.github, p.x, p.open]) === want;
     };
-  }
+    const ok = await call("SetProfile", [s.name, s.headline, s.bio, s.skills.join(","), s.website, s.github, s.x, s.open ? "true" : "false"], 0, seen, PROFILES);
+    busy(btn, false);
+    if (!ok) return;
+    toast(legacy ? "Your profile is live." : "Profile saved.");
+    await refreshAfter(seen, (x) => x);
+    location.hash = `#/u/${wallet.address}`;
+  };
+
+  const leave = $("#leave");
+  if (leave) leave.onclick = async () => {
+    if (!confirm("Remove your profile from the Builders list? Your Gild record stays.")) return;
+    busy(leave, true);
+    const seen = async () => (await qjson(`ProfileJSON("${wallet.address}")`, PROFILES)) === null;
+    const ok = await call("Leave", [], 0, seen, PROFILES);
+    busy(leave, false);
+    if (!ok) return;
+    toast("You're off the list. Your Gild record stays.");
+    await refreshAfter(seen, (x) => x);
+    location.hash = "#/builders";
+  };
 }
 
 async function meView() {
   if (wallet.address) return profileView(wallet.address);
-  view.innerHTML = `<div class="empty"><h2>Connect to see your tasks</h2><p>Your posted tasks, taken tasks and earnings.</p><button class="btn" id="c">Connect wallet</button></div>`;
+  view.innerHTML = `<div class="empty"><h2>Connect to see your work</h2><p>Your posted tasks, taken tasks, earnings and builder profile.</p><button class="btn" id="c">Connect wallet</button></div>`;
   $("#c").onclick = connect;
 }
 
@@ -786,16 +1012,18 @@ async function meView() {
 function route() {
   const h = location.hash.replace(/^#\/?/, "");
   const [page, arg] = h.split("/");
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (page || "board")));
+  const navKey = page === "edit" ? "builders" : page === "u" ? (arg === wallet.address ? "me" : "builders") : page || "board";
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === navKey));
   window.scrollTo(0, 0);
   if (page === "task" && /^\d{1,15}$/.test(arg || "")) {
     document.title = `Gild — Task #${arg}`;
     return taskView(arg);
   }
   if (page === "post") { document.title = "Gild — Post a task"; return postView(); }
-  if (page === "u") { document.title = "Gild — Builder"; return profileView(decodeURIComponent(arg || "")); }
+  if (page === "u") { document.title = "Gild — Profile"; return profileView(decodeURIComponent(arg || "")); }
   if (page === "me") { document.title = "Gild — My tasks"; return meView(); }
   if (page === "builders") { document.title = "Gild — Builders"; return buildersView(); }
+  if (page === "edit") { document.title = "Gild — Edit profile"; return editView(); }
   document.title = "Gild — Find work";
   return boardView();
 }
