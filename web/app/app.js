@@ -310,7 +310,7 @@ async function boardView() {
       <div class="stat"><b>${s.open}</b><span>Open tasks</span></div>
       <div class="stat"><b>${gnot(s.locked)}</b><span>GNOT locked</span></div>
       <div class="stat"><b>${gnot(s.paid)}</b><span>GNOT paid out</span></div>
-      <div class="stat"><b>${s.builders}</b><span>Builders paid</span></div>`;
+      <div class="stat"><b>${s.completed}</b><span>Tasks completed</span></div>`;
   }).catch(() => {});
 
   let offset = 0;
