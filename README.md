@@ -141,7 +141,7 @@ flowchart LR
     subgraph Onyx["Gno.land · Onyx testnet"]
         G["r/…/gild/v0<br/>board, escrow, payouts"]
         R["p/…/rep/v0<br/>work-record book"]
-        B["r/…/builders/v0<br/>directory gated by work"]
+        B["r/…/builders/v1<br/>builder profiles gated by work"]
         GW["gnoweb pages"]
     end
 
@@ -179,9 +179,11 @@ if gild.HasCompleted(caller, 3) {
 }
 ```
 
-**Gild Builders** ([`builders/v0`](gno/r/thesithunyein/builders/v0)) shows
-this in practice: a public directory that only people with paid Gild work can
-join. It asks the Gild realm directly when you join and every time the page
+**Gild Builders** ([`builders/v1`](gno/r/thesithunyein/builders/v1)) shows
+this in practice: a directory of builder profiles (name, headline, bio,
+skills, links, open to work) that only people with paid Gild work can join.
+Each builder edits their own profile and nobody else can. The first version,
+[`builders/v0`](gno/r/thesithunyein/builders/v0), is still live. It asks the Gild realm directly when you join and every time the page
 renders, so the stats are always live. No oracle, no admin list, no copying.
 People who only posted and paid, but never did the work, cannot join.
 
@@ -234,6 +236,7 @@ upload in import order. To point the web app at your deployment, change
 | Board realm | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
 | Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | ✅ Live on Onyx |
+| Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ⏳ Deployed, waiting for package approval |
 | Web app | [gildboard.vercel.app](https://gildboard.vercel.app/app) | ✅ Live on Vercel |
 
 **On chain so far.** The full flow has been run end to end on Onyx:
@@ -277,8 +280,11 @@ gild/
 │       │   ├── text.gno          input checks and link validation
 │       │   ├── errors.gno        one message per failure
 │       │   └── gild_test.gno
-│       └── builders/v0/
-│           ├── builders.gno      directory gated by Gild work records
+│       ├── builders/v0/
+│       │   ├── builders.gno      first directory: pitch + link
+│       │   └── builders_test.gno
+│       └── builders/v1/
+│           ├── builders.gno      builder profiles gated by Gild work records
 │           └── builders_test.gno
 └── web/                          static site on Vercel
     ├── index.html                landing page
@@ -308,6 +314,7 @@ GNOROOT=/path/to/gno GNO=/path/to/gno ./gno/test.sh -v
 | `rep/v0` | 7 | adding records, totals, recent-jobs limit, invalid input |
 | `gild/v0` | 32 | every action, every guard, payouts, refunds, reads, rendering, escaping |
 | `builders/v0` | 3 | join needs paid work, posters cannot join, live stats, update, leave |
+| `builders/v1` | 3 | profiles need paid work, every field validated, only the owner can edit, gnoweb profile pages |
 
 ## Security
 
@@ -346,6 +353,8 @@ public issue for a vulnerability.
 - [x] gnoweb pages for the board, tasks and profiles
 - [x] Builders: a directory gated by Gild work records (live on Onyx)
 - [x] Builders page in the web app, with a join button
+- [x] Builder profiles: name, bio, skills, links, open to work, edited only by their owner
+- [x] Builders search, skill filter and sorting
 - [ ] Search and category filters on the board
 - [ ] Mainnet deployment when transfers open
 - [ ] More realms built on the work record: grants, bounty programs, gated chats

@@ -11,7 +11,8 @@ realms can read.
 | --- | --- | --- |
 | Board realm | `gno.land/r/<namespace>/gild/v0` | Tasks, locked rewards, payouts, refunds, gnoweb pages, JSON reads |
 | Work records | `gno.land/p/<namespace>/rep/v0` | Per-address record of paid work. Holds no coins. Reusable by any realm. |
-| Builders realm | `gno.land/r/<namespace>/builders/v0` | Public directory that only people with paid Gild work can join |
+| Builders realm | `gno.land/r/<namespace>/builders/v0` | First directory: pitch and link |
+| Profiles realm | `gno.land/r/<namespace>/builders/v1` | Builder profiles that only people with paid Gild work can create |
 
 ## Live on Onyx (testnet)
 
@@ -22,6 +23,7 @@ Namespace: `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`
 | Board realm | [gild/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | Live |
 | Work records | [rep/v0](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | Live |
 | Builders realm | [builders/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | Live |
+| Profiles realm | [builders/v1](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | Waiting for package approval |
 
 ## Money rules
 
@@ -77,6 +79,18 @@ work, cannot join.
 | `IsListed(addr)`, `Size()` | Simple reads |
 | `BuildersJSON(offset, limit)` | Entries with live Gild stats, for apps |
 
+`builders/v1` replaces the pitch with a full profile. Each builder edits only
+their own; the realm uses `cur.Previous().Address()` and has no admin.
+
+| Profiles function | What it does |
+| --- | --- |
+| `SetProfile(name, headline, bio, skills, website, github, x, open)` | Create or update your profile. Name 1–40, headline 1–160, bio up to 600, up to 6 comma-separated skills, optional `https://` website, GitHub username and X handle. |
+| `SetOpen(open)` | Flip only the open-to-work switch |
+| `Leave()` | Remove your profile. Your Gild record stays. |
+| `ProfileJSON(addr)` | One profile with live Gild stats, or `null` |
+| `BuildersJSON(offset, limit)` | All profiles with live Gild stats |
+| `Render("u/<addr>")` | A profile page on gnoweb |
+
 ## Security notes
 
 - `Post` reads `unsafe.OriginSend()`, so it accepts only direct user calls
@@ -127,7 +141,7 @@ Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key mykey -Addr g1yourAddress
-# one part only:       ... -Only builders
+# one part only:       ... -Only profiles
 # print commands only: ... -DryRun
 ```
 
@@ -135,7 +149,7 @@ macOS or Linux:
 
 ```sh
 KEY=mykey ADDR=g1yourAddress ./deploy.sh                # all parts, Onyx testnet
-ONLY=builders KEY=mykey ADDR=g1yourAddress ./deploy.sh  # one part only
+ONLY=profiles KEY=mykey ADDR=g1yourAddress ./deploy.sh  # one part only
 DRY_RUN=1 KEY=mykey ADDR=g1yourAddress ./deploy.sh      # print commands only
 ```
 
