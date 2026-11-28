@@ -1,4 +1,4 @@
-# Gild contract
+# Gild contracts
 
 Post work. Pay on proof.
 
@@ -7,11 +7,21 @@ doer takes the task and sends a link to the work. The poster approves and the
 realm pays the doer. Every payout is written to a public work record that other
 realms can read.
 
-| Package | Path | What it does |
+| Part | Path | What it does |
 | --- | --- | --- |
-| Board realm | `gno.land/r/<namespace>/gild/v0` | Tasks, locked rewards, payouts, refunds, gnoweb pages |
+| Board realm | `gno.land/r/<namespace>/gild/v0` | Tasks, locked rewards, payouts, refunds, gnoweb pages, JSON reads |
 | Work records | `gno.land/p/<namespace>/rep/v0` | Per-address record of paid work. Holds no coins. Reusable by any realm. |
-| Builders | `gno.land/r/<namespace>/builders/v0` | Directory that only people with paid Gild work can join. Reads `gild.HasCompleted` live. |
+| Builders realm | `gno.land/r/<namespace>/builders/v0` | Public directory that only people with paid Gild work can join |
+
+## Live on Onyx (testnet)
+
+Namespace: `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`
+
+| Part | Link | Status |
+| --- | --- | --- |
+| Board realm | [gild/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | Live |
+| Work records | [rep/v0](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | Live |
+| Builders realm | [builders/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | Built and tested, deploy pending |
 
 ## Money rules
 
@@ -36,7 +46,36 @@ Two guarantees follow from these rules:
   nothing by the deadline, the poster gets the full reward back.
 
 Gild takes no fee. Callers pay the normal network gas and the storage deposit
-for the data they add (100 ugnot per byte).
+for the data they add.
+
+## Work records and Builders
+
+`rep/v0` keeps, per address: tasks completed, GNOT earned, tasks paid out as a
+poster, GNOT spent, and the 20 latest jobs. Only the Gild realm writes to its
+book; anyone can read it.
+
+Other realms read it through the board realm:
+
+```go
+import "gno.land/r/<namespace>/gild/v0"
+
+gild.Completed(addr)       // int: paid tasks finished
+gild.Earned(addr)          // int64: ugnot earned
+gild.HasCompleted(addr, n) // bool: at least n paid tasks
+```
+
+`builders/v0` is a working example. `Join(pitch, link)` succeeds only if
+`gild.HasCompleted(caller, 1)`. The directory stores the pitch and link, and
+reads tasks done and GNOT earned live from Gild every time it renders, so the
+numbers cannot go stale or be edited. Posters who only paid, and never did
+work, cannot join.
+
+| Builders function | What it does |
+| --- | --- |
+| `Join(pitch, link)` | Add or update your entry. Pitch 1–160 characters, optional `https://` link. |
+| `Leave()` | Remove your entry |
+| `IsListed(addr)`, `Size()` | Simple reads |
+| `BuildersJSON(offset, limit)` | Entries with live Gild stats, for apps |
 
 ## Security notes
 
@@ -48,27 +87,30 @@ for the data they add (100 ugnot per byte).
 - No exported function returns a pointer to internal state. Reads return
   strings or numbers.
 - User text is length-checked, control characters are rejected, and it is
-  escaped for both JSON and markdown output. Work links must be `https://`.
+  escaped for both JSON and markdown output. Links must be `https://` with no
+  spaces or markdown characters.
+- Builders holds no coins and trusts only the Gild realm for proof.
 
-## Read API
+## Read API (board realm)
 
 For apps (all return JSON strings):
 
-- `TaskJSON(id)`
+- `TaskJSON(id)`: one task, or `null` if it does not exist
 - `TasksJSON(filter, offset, limit)`: `filter` is `"open"` or `"all"`, newest first, up to 50 per page
 - `PosterTasksJSON(addr, offset, limit)`, `DoerTasksJSON(addr, offset, limit)`
 - `ProfileJSON(addr)`, `StatsJSON()`
 
-For other realms:
-
-- `Completed(addr) int`, `Earned(addr) int64`, `HasCompleted(addr, n) bool`
-
 gnoweb pages: `/r/<namespace>/gild/v0`, `:task/<id>`, `:u/<address>`.
+
+The web app calls these with `vm/qeval` over the public RPC. It has no backend.
 
 ## Test
 
-The tests run against a local checkout of [gnolang/gno](https://github.com/gnolang/gno).
-They pass on both `master` and the `chain/mainnet` release that the Onyx testnet runs.
+42 tests across the three parts: every money path (approval, auto-pay after
+silence, change requests, give-back, refunds) and each rule that blocks the
+wrong caller or the wrong time. They run against a local checkout of
+[gnolang/gno](https://github.com/gnolang/gno) and pass on both `master` and
+the `chain/mainnet` release that the Onyx testnet runs.
 
 ```sh
 GNOROOT=/path/to/gno GNO=gno ./test.sh -v
@@ -76,37 +118,49 @@ GNOROOT=/path/to/gno GNO=gno ./test.sh -v
 
 ## Deploy
 
-Windows: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key mykey -Addr g1yourAddress` (add `-DryRun` to print only).
+Custom namespaces are not open yet, so Gild deploys under your address. The
+scripts rewrite the namespace, leave test files out, and upload in import
+order: `rep`, then `gild`, then `builders`. `gnokey` simulates each
+transaction before sending it.
+
+Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key mykey -Addr g1yourAddress
+# one part only:       ... -Only builders
+# print commands only: ... -DryRun
+```
 
 macOS or Linux:
 
-Custom namespaces are not open yet, so Gild deploys under your address. The
-script rewrites the namespace, leaves test files out, and uploads the package
-before the realm. `gnokey` simulates each transaction before sending it.
-
 ```sh
-KEY=mykey ADDR=g1yourAddress ./deploy.sh            # Onyx testnet
-DRY_RUN=1 KEY=mykey ADDR=g1yourAddress ./deploy.sh  # print commands only
+KEY=mykey ADDR=g1yourAddress ./deploy.sh                # all parts, Onyx testnet
+ONLY=builders KEY=mykey ADDR=g1yourAddress ./deploy.sh  # one part only
+DRY_RUN=1 KEY=mykey ADDR=g1yourAddress ./deploy.sh      # print commands only
 ```
 
-Check the gas price first with
-`gnokey query auth/gasprice -remote https://rpc.onyx.testnets.gno.land:443`
-and set `GAS_FEE` if needed.
+New packages pass a security check before they appear on gnoweb. This can
+take a while after `gnokey` prints `OK!`.
 
 ## Use it from the command line
 
 ```sh
+R=gno.land/r/g1yourAddress/gild/v0
+NET="-gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
+
 # Post a task with a 5 GNOT reward (deadline is a Unix time)
-gnokey maketx call -pkgpath gno.land/r/$ADDR/gild/v0 -func Post \
+gnokey maketx call -pkgpath $R -func Post \
   -args "Write a guide to avl trees" -args "One working example." \
   -args "Under 1500 words." -args "docs" -args 1767225600 \
-  -send 5000000ugnot -gas-fee 1000000ugnot -gas-wanted 20000000 \
-  -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 mykey
+  -send 5000000ugnot $NET mykey
 
 # Take it, send work, approve
-gnokey maketx call -pkgpath gno.land/r/$ADDR/gild/v0 -func Take -args 1 ...
-gnokey maketx call -pkgpath gno.land/r/$ADDR/gild/v0 -func Submit -args 1 -args "https://github.com/you/repo/pull/1" ...
-gnokey maketx call -pkgpath gno.land/r/$ADDR/gild/v0 -func Approve -args 1 ...
+gnokey maketx call -pkgpath $R -func Take -args 1 $NET doerkey
+gnokey maketx call -pkgpath $R -func Submit -args 1 -args "https://github.com/you/repo/pull/1" $NET doerkey
+gnokey maketx call -pkgpath $R -func Approve -args 1 $NET mykey
+
+# Read
+gnokey query vm/qeval -data "$R.TaskJSON(1)" -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
 Categories: `code`, `docs`, `design`, `testing`, `translation`, `other`.
