@@ -247,3 +247,35 @@ a.bcard:hover{border-color:var(--line2);box-shadow:0 8px 24px -12px rgba(11,11,1
   .dirbar .select{flex:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- dark theme (toggle in the header; light is the default) ---------- */
+html[data-theme=dark]{--ink:#EDEDEA;--paper:#151518;--quiet:#9C9CA4;--line:#26262B;--line2:#36363C;--soft:#1C1C20;--goldtxt:#D9B66A;--ok:#4CC38A;--warn:#E0A64A;--bad:#F07B6F;color-scheme:dark}
+html[data-theme=dark],html[data-theme=dark] body,html[data-theme=dark] .top{background:#0D0D0F}
+html[data-theme=dark] .card,html[data-theme=dark] .bcard,html[data-theme=dark] .panel,html[data-theme=dark] .sidebox,
+html[data-theme=dark] .input,html[data-theme=dark] .textarea,html[data-theme=dark] .select,html[data-theme=dark] .chip,
+html[data-theme=dark] .btn.ghost,html[data-theme=dark] .btn.danger,html[data-theme=dark] .pill{background:#141417}
+html[data-theme=dark] .sidebox.soft{background:var(--paper)}
+html[data-theme=dark] .phero,html[data-theme=dark] .preview{background:linear-gradient(180deg,#17171A,#141417)}
+html[data-theme=dark] .btn{color:#0D0D0F}
+html[data-theme=dark] .btn:hover{background:#fff;color:#0D0D0F}
+html[data-theme=dark] .btn.gold,html[data-theme=dark] .btn.gold:hover{color:#fff}
+html[data-theme=dark] .btn.ghost,html[data-theme=dark] .btn.ghost:hover{color:var(--ink)}
+html[data-theme=dark] .btn.danger{border-color:#5A2A26}
+html[data-theme=dark] .chip.on{color:#0D0D0F}
+html[data-theme=dark] .tabs button.on{background:#2A2A30}
+html[data-theme=dark] .netbar{background:#221B10;border-color:#4A3A1C}
+html[data-theme=dark] .skel{background:linear-gradient(90deg,var(--soft),#232327,var(--soft));background-size:200% 100%}
+html[data-theme=dark] .prose,html[data-theme=dark] .pbio{color:#D4D4D9}
+html[data-theme=dark] .bmain p,html[data-theme=dark] .phl,html[data-theme=dark] .steps li,html[data-theme=dark] .ticks,
+html[data-theme=dark] .tag,html[data-theme=dark] .lnk{color:#C8C8CE}
+html[data-theme=dark] .pill.open{background:rgba(217,182,106,.1);border-color:rgba(217,182,106,.35)}
+html[data-theme=dark] .pill.in_review{background:rgba(224,166,74,.1);border-color:rgba(224,166,74,.35)}
+html[data-theme=dark] .pill.paid,html[data-theme=dark] .openb{background:rgba(76,195,138,.1);border-color:rgba(76,195,138,.3)}
+html[data-theme=dark] .callout.warn{background:#221B10;border-color:#4A3A1C;color:#F0C478}
+html[data-theme=dark] .callout.ok{background:#0F2219;border-color:#1E4A33;color:#8FE0B5}
+html[data-theme=dark] .steps li::before{background:#221D12;border-color:#4A3E22}
+html[data-theme=dark] .avwrap{background:var(--soft)}
+html[data-theme=dark] .toast{color:#0D0D0F}
+html[data-theme=dark] .toast.bad{background:#B42318;color:#fff}
+html[data-theme=dark] .toast a{color:#8A6A1F}
+html[data-theme=dark] .card:hover,html[data-theme=dark] a.bcard:hover{box-shadow:0 10px 28px -14px rgba(0,0,0,.8)}

@@ -1,0 +1,49 @@
+/* Light/dark toggle button and the dark theme for the landing and docs pages.
+   Those pages are styled inline, so dark mode matches the inline colors. */
+.navend{display:flex;align-items:center;gap:10px}
+.thm{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid #DADAD6;border-radius:999px;background:transparent;color:#0B0B0C;cursor:pointer;transition:border-color .15s}
+.thm:hover{border-color:#0B0B0C}
+.thm svg{width:18px;height:18px}
+.thm .sun{display:none}
+html[data-theme=dark] .thm .sun{display:block}
+html[data-theme=dark] .thm .moon{display:none}
+html[data-theme=dark] .thm{border-color:#36363C;color:#EDEDEA}
+html[data-theme=dark] .thm:hover{border-color:#EDEDEA}
+
+html[data-theme=dark]{color-scheme:dark;background:#0D0D0F}
+html[data-theme=dark] body{background:#0D0D0F;color:#EDEDEA}
+html[data-theme=dark] a{color:#EDEDEA}
+html[data-theme=dark] a:hover{color:#D9B66A}
+
+/* surfaces */
+html[data-theme=dark] [style*="background: #FFFFFF"]{background:#0D0D0F!important}
+html[data-theme=dark] [style*="background: #FAFAF7"]{background:#151518!important}
+html[data-theme=dark] [style*="background: #0B0B0C"]{background:#EDEDEA!important;color:#0D0D0F!important}
+html[data-theme=dark] .hv{background:radial-gradient(120% 90% at 50% 35%,#1E1C17 0%,#131315 60%,#0D0D0F 100%)!important;border-color:#26262B!important}
+
+/* text */
+html[data-theme=dark] [style*="color: #0B0B0C"]{color:#EDEDEA!important}
+html[data-theme=dark] [style*="color: #3A3A3F"]{color:#C8C8CE!important}
+html[data-theme=dark] [style*="color: #6B6B70"]{color:#9C9CA4!important}
+html[data-theme=dark] [style*="color: #8A6A1F"]{color:#D9B66A!important}
+
+/* lines */
+html[data-theme=dark] [style*="#ECECEC"],
+html[data-theme=dark] [style*="#F3F3F0"],
+html[data-theme=dark] [style*="#F0EFEA"],
+html[data-theme=dark] [style*="#ECEAE2"]{border-color:#26262B!important}
+html[data-theme=dark] [style*="#DADAD6"]{border-color:#36363C!important}
+html[data-theme=dark] [style*="solid #0B0B0C"]{border-color:#EDEDEA!important}
+
+/* icons drawn with fixed colors */
+html[data-theme=dark] [stroke="#0B0B0C"]{stroke:#EDEDEA}
+html[data-theme=dark] [stroke="#8A6A1F"]{stroke:#D9B66A}
+
+/* money-flow diagram */
+html[data-theme=dark] .fpill,
+html[data-theme=dark] .fcard{background:#141417;border-color:#26262B;color:#C8C8CE}
+html[data-theme=dark] .fpill b{color:#EDEDEA}
+html[data-theme=dark] .fcard.on{border-color:#EDEDEA;box-shadow:0 18px 40px -24px rgba(0,0,0,.8)}
+html[data-theme=dark] .fsub,html[data-theme=dark] .fhead{color:#9C9CA4}
+html[data-theme=dark] .flab{color:#D9B66A}
+html[data-theme=dark] .flines [stroke="#DADAD5"]{stroke:#2E2E34}
