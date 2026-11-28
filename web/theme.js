@@ -13,7 +13,7 @@
   apply(root.dataset.theme === "dark" ? "dark" : "light");
 
   const mount = () => {
-    const anchor = document.getElementById("wallet") || document.querySelector('nav a[href="/app#/me"]');
+    const anchor = document.querySelector("button#wallet") || document.querySelector('header nav a[href="/app#/me"]');
     if (!anchor || document.querySelector(".thm")) return;
     const btn = document.createElement("button");
     btn.type = "button";
