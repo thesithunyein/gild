@@ -17,9 +17,9 @@ paid on approval, and paid automatically if the poster goes silent.
 [![Fee](https://img.shields.io/badge/platform_fee-0%25-1F7A4D?style=flat-square)](#why-gild)
 [![License](https://img.shields.io/badge/license-MIT-0B0B0C?style=flat-square)](LICENSE)
 
-[**Open the app**](https://gild-orcin.vercel.app/app) ·
-[Website](https://gild-orcin.vercel.app) ·
-[Docs](https://gild-orcin.vercel.app/docs) ·
+[**Open the app**](https://gildboard.vercel.app/app) ·
+[Website](https://gildboard.vercel.app) ·
+[Docs](https://gildboard.vercel.app/docs) ·
 [Live realm](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) ·
 [Contract docs](gno/README.md)
 
@@ -194,7 +194,7 @@ from the [faucet](https://faucet.gno.land).
 
 | As a poster | As a doer |
 | --- | --- |
-| 1. Open the [app](https://gild-orcin.vercel.app/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
+| 1. Open the [app](https://gildboard.vercel.app/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
 | 2. Click **Post a task**. Fill in the title, details and what "done" means. A live preview shows the card. | 2. Do the work. Paste a link that starts with `https://` and click **Send work**. |
 | 3. Pick a reward and a deadline, then **Lock reward and post**. | 3. Get paid on approval, or click **Claim reward** after 7 days of silence. |
 | 4. When work arrives: **Approve and pay**, or ask for changes once. | 4. See your record under **My tasks**. |
@@ -234,14 +234,14 @@ upload in import order. To point the web app at your deployment, change
 | Board realm | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
 | Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | 🟡 Built and tested, deploy pending |
-| Web app | [gild-orcin.vercel.app](https://gild-orcin.vercel.app/app) | ✅ Live on Vercel |
+| Web app | [gildboard.vercel.app](https://gildboard.vercel.app/app) | ✅ Live on Vercel |
 
 **On chain so far.** The full flow has been run end to end on Onyx:
 
 | Task | Flow | Result |
 | --- | --- | --- |
-| [#1](https://gild-orcin.vercel.app/app#/task/1) Test run: confirm Gild pays on approval | Post, take, send work, approve, from `gnokey` | 5 GNOT paid |
-| [#2](https://gild-orcin.vercel.app/app#/task/2) Try Gild: take this task and send a link | Take and send work from the **Adena wallet in the web app**, approve from `gnokey` | 2 GNOT paid |
+| [#1](https://gildboard.vercel.app/app#/task/1) Test run: confirm Gild pays on approval | Post, take, send work, approve, from `gnokey` | 5 GNOT paid |
+| [#2](https://gildboard.vercel.app/app#/task/2) Try Gild: take this task and send a link | Take and send work from the **Adena wallet in the web app**, approve from `gnokey` | 2 GNOT paid |
 
 Both are labelled as tests. Real tasks are posted from the project wallet.
 

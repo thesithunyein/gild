@@ -1,3 +1,17 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gild-orcin.vercel.app" }],
+      "destination": "https://gildboard.vercel.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gild-sithunyein.vercel.app" }],
+      "destination": "https://gildboard.vercel.app/:path*",
+      "permanent": true
+    }
+  ]
 }
