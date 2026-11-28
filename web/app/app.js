@@ -261,12 +261,18 @@ function who(addr) {
   const me = addr === wallet.address ? " (you)" : "";
   return `<a class="mono" href="#/u/${esc(addr)}">${esc(short(addr))}</a>${me}`;
 }
-function avatar(addr) {
+// The photo is the builder's GitHub avatar when their profile has a GitHub
+// username (already validated on chain). The gradient sits underneath and
+// stays visible if the image is missing or blocked.
+function avatar(addr, github = "") {
   let h = 0;
   for (const c of addr) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const a = 30 + (h % 20), b = (h >> 8) % 360;
-  return `<svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="av${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a + 12} 70% 82%)"/><stop offset="1" stop-color="hsl(${b} 22% 30%)"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#av${h})"/></svg>`;
+  const svg = (cls) => `<svg${cls} viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="av${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a + 12} 70% 82%)"/><stop offset="1" stop-color="hsl(${b} 22% 30%)"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#av${h})"/></svg>`;
+  if (!github || !GH_RE.test(github)) return svg(' class="avatar"');
+  return `<span class="avatar avwrap">${svg("")}<img class="avph" src="https://github.com/${esc(github)}.png?size=176" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`;
 }
+addEventListener("error", (e) => { if (e.target?.classList?.contains("avph")) e.target.remove(); }, true);
 
 let toastTimer;
 function toast(html, bad = false, ms = 4500) {
@@ -716,7 +722,7 @@ function builderCard(p, opts = {}) {
   const tag = opts.static ? "div" : "a";
   const href = opts.static ? "" : ` href="#/u/${esc(p.address)}"`;
   return `<${tag} class="bcard"${href}>
-    ${avatar(p.address)}
+    ${avatar(p.address, p.github)}
     <div class="bmain">
       <div class="bname"><b>${esc(displayName(p))}</b>${p.address === wallet.address ? '<span class="quiet">you</span>' : ""}${openBadge(p)}</div>
       <p>${esc(p.headline) || '<span class="quiet">Your headline shows here.</span>'}</p>
@@ -759,7 +765,7 @@ async function profileView(a) {
       ${nudge}
       <section class="phero">
         <div class="phead">
-          ${avatar(a)}
+          ${avatar(a, bp?.github)}
           <div class="pid">
             <div class="bname"><h1>${esc(bp?.name || (mine ? "Your work" : "Builder"))}</h1>${bp ? openBadge(bp) : ""}</div>
             ${bp?.headline ? `<p class="phl">${esc(bp.headline)}</p>` : ""}
@@ -891,7 +897,7 @@ async function editView() {
           <div class="chips" id="sugg"></div><span class="err" data-for="skills"></span></div>
         <div class="field"><label for="f-website">Website <span class="quiet" style="font-weight:400">(optional)</span></label><input class="input" id="f-website" maxlength="200" placeholder="https://you.dev" inputmode="url"><span class="err" data-for="website"></span></div>
         <div class="row2">
-          <div class="field"><label for="f-github">GitHub <span class="quiet" style="font-weight:400">(optional)</span></label><div class="affix"><span>github.com/</span><input class="input" id="f-github" maxlength="39" placeholder="username"></div><span class="err" data-for="github"></span></div>
+          <div class="field"><label for="f-github">GitHub <span class="quiet" style="font-weight:400">(optional)</span></label><div class="affix"><span>github.com/</span><input class="input" id="f-github" maxlength="39" placeholder="username"></div><span class="hint">Your profile photo comes from this GitHub account.</span><span class="err" data-for="github"></span></div>
           <div class="field"><label for="f-x">X <span class="quiet" style="font-weight:400">(optional)</span></label><div class="affix"><span>@</span><input class="input" id="f-x" maxlength="15" placeholder="handle"></div><span class="err" data-for="x"></span></div>
         </div>
         <div class="formbar">
