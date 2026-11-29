@@ -9,10 +9,12 @@ realms can read.
 
 | Part | Path | What it does |
 | --- | --- | --- |
-| Board realm | `gno.land/r/<namespace>/gild/v0` | Tasks, locked rewards, payouts, refunds, gnoweb pages, JSON reads |
+| Board realm | `gno.land/r/<namespace>/gild/v1` | Tasks, locked rewards, payouts, refunds, experience-gated tasks, direct offers, gnoweb pages, JSON reads |
+| First board | `gno.land/r/<namespace>/gild/v0` | The original board. Its tasks keep running; v1 reads its work record. |
 | Work records | `gno.land/p/<namespace>/rep/v0` | Per-address record of paid work. Holds no coins. Reusable by any realm. |
 | Builders realm | `gno.land/r/<namespace>/builders/v0` | First directory: pitch and link |
 | Profiles realm | `gno.land/r/<namespace>/builders/v1` | Builder profiles that only people with paid Gild work can create |
+| Builders | `gno.land/r/<namespace>/builders/v2` | The same profiles, reading work from both boards through `gild/v1` |
 
 ## Live on Onyx (testnet)
 
@@ -20,10 +22,12 @@ Namespace: `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`
 
 | Part | Link | Status |
 | --- | --- | --- |
-| Board realm | [gild/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | Live |
+| Board realm | [gild/v1](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) | Deployed, waiting for package approval |
+| First board | [gild/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | Live |
 | Work records | [rep/v0](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | Live |
 | Builders realm | [builders/v0](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | Live |
 | Profiles realm | [builders/v1](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | Live |
+| Builders | [builders/v2](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2) | Deployed, waiting for package approval |
 
 ## Money rules
 
@@ -31,8 +35,8 @@ All amounts are in `ugnot`. 1 GNOT = 1,000,000 ugnot.
 
 | Action | Who | Allowed when | Effect |
 | --- | --- | --- | --- |
-| `Post` | Anyone, direct `maketx call` | Exactly one `ugnot` coin sent, 1 GNOT or more; deadline 1 hour to 90 days away | Reward locked in the realm |
-| `Take` | Anyone but the poster | Task open and before the deadline | Task assigned to the caller |
+| `Post` | Anyone, direct `maketx call` | Exactly one `ugnot` coin sent, 1 GNOT or more; deadline 1 hour to 90 days away; `minDone` 0 to 100; `invite` empty or a valid address that is not the poster | Reward locked in the realm |
+| `Take` | Anyone but the poster; only `invite` if set; only people with `minDone` paid Gild tasks if set | Task open and before the deadline | Task assigned to the caller |
 | `Release` | The doer | Task taken, no work sent | Task open again; any change request cleared |
 | `Submit` | The doer | Task taken | Work link stored; 7-day review clock starts |
 | `Approve` | The poster | Work sent | Full reward paid to the doer |
@@ -112,15 +116,23 @@ For apps (all return JSON strings):
 - `TaskJSON(id)`: one task, or `null` if it does not exist
 - `TasksJSON(filter, offset, limit)`: `filter` is `"open"` or `"all"`, newest first, up to 50 per page
 - `PosterTasksJSON(addr, offset, limit)`, `DoerTasksJSON(addr, offset, limit)`
+- `InvitesJSON(addr, offset, limit)`: tasks offered directly to `addr` (v1)
 - `ProfileJSON(addr)`, `StatsJSON()`
 
-gnoweb pages: `/r/<namespace>/gild/v0`, `:task/<id>`, `:u/<address>`.
+Each task in v1 also has `minDone` (0 = anyone) and `invite` (`""` = open to all).
+
+On `gild/v1`, `Completed`, `Earned`, `HasCompleted` and the `completed` and
+`earned` fields of `ProfileJSON` count paid work on **both** boards. `StatsJSON`,
+`posted`, `spent` and `recent` cover v1 only; add `gild/v0` for all-time totals.
+
+gnoweb pages: `/r/<namespace>/gild/v1`, `:task/<id>`, `:u/<address>`. Task pages
+link each next step to gnoweb's action form (`$help&func=…`).
 
 The web app calls these with `vm/qeval` over the public RPC. It has no backend.
 
 ## Test
 
-45 tests across the four parts: every money path (approval, auto-pay after
+74 tests across the six parts: every money path (approval, auto-pay after
 silence, change requests, give-back, refunds) and each rule that blocks the
 wrong caller or the wrong time. They run against a local checkout of
 [gnolang/gno](https://github.com/gnolang/gno) and pass on both `master` and
@@ -141,7 +153,7 @@ Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key mykey -Addr g1yourAddress
-# one part only:       ... -Only profiles
+# some parts only:     ... -Only board,directory   (board = gild/v1, directory = builders/v2)
 # print commands only: ... -DryRun
 ```
 
@@ -149,7 +161,7 @@ macOS or Linux:
 
 ```sh
 KEY=mykey ADDR=g1yourAddress ./deploy.sh                # all parts, Onyx testnet
-ONLY=profiles KEY=mykey ADDR=g1yourAddress ./deploy.sh  # one part only
+ONLY="board directory" KEY=mykey ADDR=g1yourAddress ./deploy.sh  # some parts only
 DRY_RUN=1 KEY=mykey ADDR=g1yourAddress ./deploy.sh      # print commands only
 ```
 
@@ -159,14 +171,18 @@ take a while after `gnokey` prints `OK!`.
 ## Use it from the command line
 
 ```sh
-R=gno.land/r/g1yourAddress/gild/v0
+R=gno.land/r/g1yourAddress/gild/v1
 NET="-gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
 
 # Post a task with a 5 GNOT reward (deadline is a Unix time)
 gnokey maketx call -pkgpath $R -func Post \
   -args "Write a guide to avl trees" -args "One working example." \
   -args "Under 1500 words." -args "docs" -args 1767225600 \
+  -args 0 -args "" \
   -send 5000000ugnot $NET mykey
+
+# Same, but only for people with 3 paid Gild tasks (-args 3 -args ""),
+# or offered to one person (-args 0 -args g1theirAddress).
 
 # Take it, send work, approve
 gnokey maketx call -pkgpath $R -func Take -args 1 $NET doerkey

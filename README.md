@@ -10,17 +10,18 @@
 A paid task board on Gno.land. The reward is locked before work starts,<br>
 paid on approval, and paid automatically if the poster goes silent.
 
-[![Gno.land](https://img.shields.io/badge/Gno.land-Onyx_testnet-B8913A?style=flat-square)](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0)
+[![Gno.land](https://img.shields.io/badge/Gno.land-Onyx_testnet-B8913A?style=flat-square)](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1)
 [![Gno](https://img.shields.io/badge/gno-0.9-0B0B0C?style=flat-square)](https://docs.gno.land)
-[![Tests](https://img.shields.io/badge/tests-45_passing-1F7A4D?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-74_passing-1F7A4D?style=flat-square)](#testing)
 [![Wallet](https://img.shields.io/badge/wallet-Adena-6B6B70?style=flat-square)](https://adena.app)
 [![Fee](https://img.shields.io/badge/platform_fee-0%25-1F7A4D?style=flat-square)](#why-gild)
 [![License](https://img.shields.io/badge/license-MIT-0B0B0C?style=flat-square)](LICENSE)
 
 [**Open the app**](https://gild.sithunyein.com/app) ·
+[Try it without a wallet](https://gild.sithunyein.com/app#/practice) ·
 [Website](https://gild.sithunyein.com) ·
 [Docs](https://gild.sithunyein.com/docs) ·
-[Live realm](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) ·
+[Live realm](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) ·
 [Contract docs](gno/README.md)
 
 </div>
@@ -30,11 +31,13 @@ paid on approval, and paid automatically if the poster goes silent.
 ## Contents
 
 - [What is Gild](#what-is-gild)
+- [At a glance](#at-a-glance)
 - [The problem](#the-problem)
 - [Why Gild](#why-gild)
 - [How it works](#how-it-works)
 - [Architecture](#architecture)
 - [The work record](#the-work-record)
+- [Gated tasks and direct offers](#gated-tasks-and-direct-offers)
 - [Get started](#get-started)
 - [Deployments](#deployments)
 - [Project structure](#project-structure)
@@ -55,6 +58,24 @@ public **work record** that other realms can read and trust.
 
 There is no company in the middle. Gild never holds the money, takes no fee,
 and cannot change the rules for a task once it is posted.
+
+## At a glance
+
+Plain facts you can check:
+
+- **Live on Onyx:** two board realms, two directory realms and one package. Every
+  file is readable on gnoweb (`$source`), and every page renders there too.
+- **74 tests**, passing on gno `master` and on `chain/mainnet`, the release
+  Onyx runs. They cover every money path and every guard.
+- **No admin key.** No owner function, no pause, no upgrade path, no fee.
+  Locked rewards move only under the rules in the code.
+- **A real web app** that reads the chain and signs with Adena: post, take,
+  send work, approve, claim, cancel, profiles, hiring. No backend.
+- **A work record other realms can import.** `HasCompleted(addr, n)` is one
+  call. Builders uses it to accept only people with paid work, and the board
+  itself uses it for experience-gated tasks.
+- **Try before you connect.** [Practice mode](https://gild.sithunyein.com/app#/practice)
+  plays a whole task, both sides, without a wallet.
 
 ## The problem
 
@@ -100,7 +121,8 @@ stateDiagram-v2
 
 1. **Post.** The poster writes the task, what "done" means, a deadline, and a
    reward of 1 GNOT or more. The reward moves into the realm.
-2. **Take.** One doer takes the task. Nobody else can take it now.
+2. **Take.** One doer takes the task. Nobody else can take it now. Posters can
+   limit who may take it: [proven builders only, or one person](#gated-tasks-and-direct-offers).
 3. **Send work.** The doer sends a link to the result. A 7-day review clock
    starts.
 4. **Get paid.** The poster approves and the realm pays the doer. If the poster
@@ -116,7 +138,7 @@ sequenceDiagram
     participant G as gild realm
     participant R as rep (work records)
 
-    P->>G: Post(title, details, done, category, deadline) + reward
+    P->>G: Post(title, details, done, category, deadline, minDone, invite) + reward
     Note over G: Reward held by the realm
     D->>G: Take(id)
     D->>G: Submit(id, https://…)
@@ -139,9 +161,10 @@ flowchart LR
     end
 
     subgraph Onyx["Gno.land · Onyx testnet"]
-        G["r/…/gild/v0<br/>board, escrow, payouts"]
+        G0["r/…/gild/v0<br/>first board"]
+        G["r/…/gild/v1<br/>board, escrow, payouts,<br/>gated tasks, direct offers"]
         R["p/…/rep/v0<br/>work-record book"]
-        B["r/…/builders/v1<br/>builder profiles gated by work"]
+        B["r/…/builders/v2<br/>builder profiles gated by work"]
         GW["gnoweb pages"]
     end
 
@@ -149,13 +172,15 @@ flowchart LR
     A -- "asks to sign" --> W
     W -- "MsgCall: Post, Take, Submit, Approve…" --> G
     G -- "writes records" --> R
+    G -- "reads past work" --> G0
     B -- "HasCompleted, Completed, Earned" --> G
     G -- "Render" --> GW
     B -- "Render" --> GW
 ```
 
-- **The realm is the backend.** All state and all money live in
-  `gild/v0`. The web app is static HTML and JavaScript on Vercel.
+- **The realm is the backend.** All state and all money live in the board
+  realms. New tasks go to `gild/v1`; tasks on `gild/v0` keep running there.
+  The web app is static HTML and JavaScript on Vercel.
 - **Reads** use public RPC queries (`vm/qeval`) against JSON functions such as
   `TasksJSON` and `ProfileJSON`. Every number on screen comes from the chain.
 - **Writes** go through Adena as `MsgCall` transactions. After each action, the
@@ -172,20 +197,41 @@ separate package, `rep/v0`, that holds no coins and can be reused.
 Any realm can trust it with one call:
 
 ```go
-import "gno.land/r/<namespace>/gild/v0"
+import "gno.land/r/<namespace>/gild/v1"
 
 if gild.HasCompleted(caller, 3) {
     // a trusted contributor: give them a role, a grant, or a vote
 }
 ```
 
-**Gild Builders** ([`builders/v1`](gno/r/thesithunyein/builders/v1)) shows
+`gild/v1` counts work from both boards: it adds its own record to the one in
+`gild/v0`, so nobody loses their history and nothing is copied.
+
+**Gild Builders** ([`builders/v2`](gno/r/thesithunyein/builders/v2)) shows
 this in practice: a directory of builder profiles (name, headline, bio,
 skills, links, open to work) that only people with paid Gild work can join.
-Each builder edits their own profile and nobody else can. The first version,
-[`builders/v0`](gno/r/thesithunyein/builders/v0), is still live. It asks the Gild realm directly when you join and every time the page
-renders, so the stats are always live. No oracle, no admin list, no copying.
-People who only posted and paid, but never did the work, cannot join.
+Each builder edits their own profile and nobody else can. It asks the Gild
+realm directly when you join and every time the page renders, so the stats
+are always live. No oracle, no admin list, no copying. People who only posted
+and paid, but never did the work, cannot join. Earlier versions
+([`v0`](gno/r/thesithunyein/builders/v0), [`v1`](gno/r/thesithunyein/builders/v1))
+stay live.
+
+## Gated tasks and direct offers
+
+Because every payout is on the record, a poster can decide who may take a
+task. The contract enforces it in `Take`, so the app cannot be bypassed:
+
+| Who can take it | How | Checked by |
+| --- | --- | --- |
+| Anyone | default | nothing extra |
+| Proven builders | `minDone` = 1 to 100 paid Gild tasks | `HasCompleted(caller, minDone)` |
+| One person | `invite` = their address | `caller == invite` |
+
+In the app, **Post a task** has a *Who can take it* choice, and every builder
+profile has a **Hire** button that opens the form with their address filled
+in. Offers show up under *Offers for you* on the invited person's profile.
+An escrow board without a work record cannot offer either of these.
 
 ## Get started
 
@@ -199,12 +245,16 @@ from the [faucet](https://faucet.gno.land).
 | 1. Open the [app](https://gild.sithunyein.com/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
 | 2. Click **Post a task**. Fill in the title, details and what "done" means. A live preview shows the card. | 2. Do the work. Paste a link that starts with `https://` and click **Send work**. |
 | 3. Pick a reward and a deadline, then **Lock reward and post**. | 3. Get paid on approval, or click **Claim reward** after 7 days of silence. |
-| 4. When work arrives: **Approve and pay**, or ask for changes once. | 4. See your record under **My tasks**. |
+| 4. When work arrives: **Approve and pay**, or ask for changes once. | 4. See your record under **My work**. |
+
+No wallet yet? [Practice mode](https://gild.sithunyein.com/app#/practice)
+walks through one task from both sides and shows where the money is at every
+step.
 
 ### Use it from the command line
 
 ```bash
-R=gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0
+R=gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1
 NET="-gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
 
 # Read the board
@@ -233,9 +283,11 @@ upload in import order. To point the web app at your deployment, change
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
+| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) | ⏳ Deployed, waiting for package approval |
+| First board | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
 | Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | ✅ Live on Onyx |
+| Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2) | ⏳ Deployed, waiting for package approval |
 | Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ✅ Live |
 | Web app | [gild.sithunyein.com](https://gild.sithunyein.com/app) | ✅ Live on Vercel |
 
@@ -274,8 +326,15 @@ gild/
 │   │   ├── rep.gno               work-record book: Add, Profile, HasCompleted
 │   │   └── rep_test.gno
 │   └── r/thesithunyein/
+│       ├── gild/v1/
+│       │   ├── gild.gno          tasks, escrow, money rules, gates and offers
+│       │   ├── read.gno          JSON reads for apps
+│       │   ├── render.gno        gnoweb pages
+│       │   ├── text.gno          input checks and link validation
+│       │   ├── errors.gno        one message per failure
+│       │   └── gild_test.gno
 │       ├── gild/v0/
-│       │   ├── gild.gno          tasks, escrow and every money rule
+│       │   ├── gild.gno          first board: tasks, escrow and every money rule
 │       │   ├── read.gno          JSON reads and gnoweb Render
 │       │   ├── text.gno          input checks and link validation
 │       │   ├── errors.gno        one message per failure
@@ -283,16 +342,21 @@ gild/
 │       ├── builders/v0/
 │       │   ├── builders.gno      first directory: pitch + link
 │       │   └── builders_test.gno
-│       └── builders/v1/
-│           ├── builders.gno      builder profiles gated by Gild work records
+│       ├── builders/v1/
+│       │   ├── builders.gno      builder profiles gated by Gild work records
+│       │   └── builders_test.gno
+│       └── builders/v2/
+│           ├── builders.gno      profiles, reading work from both boards
 │           └── builders_test.gno
 └── web/                          static site on Vercel
     ├── index.html                landing page
     ├── hero3d.js                 3D hero (three.js)
+    ├── flow.js                   animated money-flow diagram
+    ├── theme.js / theme.css      light and dark mode
     ├── docs/index.html           user docs
     ├── app/
     │   ├── index.html            app shell
-    │   ├── app.js                board, task, post, profile, wallet
+    │   ├── app.js                board, task, post, profiles, hiring, practice, wallet
     │   └── app.css
     ├── favicon.svg
     └── vercel.json
@@ -300,7 +364,7 @@ gild/
 
 ## Testing
 
-45 tests across the four parts. They cover every money path (approval,
+74 tests across the six parts. They cover every money path (approval,
 auto-pay after silence, change requests, give-back, refunds) and each rule
 that blocks the wrong caller or the wrong time. They pass on both gno
 `master` and `chain/mainnet`, the release the Onyx testnet runs.
@@ -312,9 +376,11 @@ GNOROOT=/path/to/gno GNO=/path/to/gno ./gno/test.sh -v
 | Part | Tests | Covers |
 | --- | --- | --- |
 | `rep/v0` | 7 | adding records, totals, recent-jobs limit, invalid input |
-| `gild/v0` | 32 | every action, every guard, payouts, refunds, reads, rendering, escaping |
+| `gild/v1` | 32 | everything in v0, plus gated tasks, direct offers, bad gates and invites, the combined record, gnoweb pages |
+| `gild/v0` | 26 | every action, every guard, payouts, refunds, reads, rendering, escaping |
 | `builders/v0` | 3 | join needs paid work, posters cannot join, live stats, update, leave |
 | `builders/v1` | 3 | profiles need paid work, every field validated, only the owner can edit, gnoweb profile pages |
+| `builders/v2` | 3 | the same rules, reading work from both boards through `gild/v1` |
 
 ## Security
 
@@ -355,6 +421,9 @@ public issue for a vulnerability.
 - [x] Builders page in the web app, with a join button
 - [x] Builder profiles: name, bio, skills, links, open to work, edited only by their owner
 - [x] Builders search, skill filter and sorting
+- [x] Experience-gated tasks and direct offers (Hire), enforced by the contract
+- [x] Practice mode: try a whole task without a wallet
+- [x] Light and dark mode
 - [ ] Search and category filters on the board
 - [ ] Mainnet deployment when transfers open
 - [ ] More realms built on the work record: grants, bounty programs, gated chats
