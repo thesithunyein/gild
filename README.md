@@ -26,6 +26,10 @@ paid on approval, and paid automatically if the poster goes silent.
 
 </div>
 
+<p align="center">
+  <a href="https://gild.bar"><img src="brand/screenshot-home.png" alt="The Gild home page: Post work. Pay on proof., with a gold 3D Gild mark" width="900"></a>
+</p>
+
 ---
 
 ## Contents
