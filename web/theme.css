@@ -47,3 +47,10 @@ html[data-theme=dark] .fcard.on{border-color:#EDEDEA;box-shadow:0 18px 40px -24p
 html[data-theme=dark] .fsub,html[data-theme=dark] .fhead{color:#9C9CA4}
 html[data-theme=dark] .flab{color:#D9B66A}
 html[data-theme=dark] .flines [stroke="#DADAD5"]{stroke:#2E2E34}
+
+/* landing: practice pill */
+html[data-theme=dark] .trypill{background:#151518;border-color:#26262B;color:#C8C8CE}
+html[data-theme=dark] .trypill:hover{background:rgba(217,182,106,.08);border-color:rgba(217,182,106,.45)}
+html[data-theme=dark] .trypill b{color:#EDEDEA}
+html[data-theme=dark] .tp-sub{color:#9C9CA4}
+html[data-theme=dark] .tp-arrow{color:#D9B66A}

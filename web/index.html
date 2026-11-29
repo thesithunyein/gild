@@ -16,6 +16,15 @@
 body{margin:0}
 a{color:#0B0B0C;text-decoration:none}a:hover{color:#8A6A1F}
 summary::-webkit-details-marker{display:none}details[open] .pl{transform:rotate(45deg)}
+.trypill{margin-top:20px;display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px 0 6px;border:1px solid #ECECEC;border-radius:999px;background:#FAFAF7;font-size:14px;color:#3A3A3F;transition:border-color .15s,background .15s,transform .15s}
+.trypill:hover{border-color:#D1A64F;background:#FFFBF1;color:#0B0B0C}
+.trypill b{font-weight:600;color:#0B0B0C}
+.tp-icon{width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg,#C9A04A,#A9822F);flex:none}
+.tp-icon svg{margin-left:2px}
+.tp-sub{color:#6B6B70}
+.tp-arrow{color:#8A6A1F;transition:transform .15s}
+.trypill:hover .tp-arrow{transform:translateX(3px)}
+@media (max-width:520px){.tp-sub{display:none}}
 </style>
 
 <style>
@@ -80,7 +89,11 @@ Post a task
 </a>
 <a href="/app" style="display: inline-flex; align-items: center; height: 54px; padding: 0 28px; border: 1px solid #DADAD6; border-radius: 999px; font-size: 16px; font-weight: 500">Find work</a>
 </div>
-<p style="margin: 18px 0 0; font-size: 15px; color: #6B6B70">No wallet yet? <a href="/app#/practice" style="color: #0B0B0C; text-decoration: underline; text-underline-offset: 3px">Try a practice task first</a> and see where the money goes.</p>
+<a class="trypill" href="/app#/practice">
+<span class="tp-icon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></span>
+<span><b>Try it without a wallet</b><span class="tp-sub"> · a practice task, nothing on chain</span></span>
+<svg class="tp-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+</a>
 <ul style="margin: 36px 0 0; padding: 28px 0 0; border-top: 1px solid #ECECEC; list-style: none; display: flex; flex-wrap: wrap; gap: 14px 28px; font-size: 15px; color: #3A3A3F">
 <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Money locked first</li>
 <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Auto-pay after 7 days</li>
