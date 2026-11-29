@@ -230,18 +230,24 @@ Post a task
 
 <script>
 (async () => {
-  const realm = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0";
+  // Totals across both Gild boards. gild/v1 may still be waiting for approval.
+  const root = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   const gnot = (u) => (Number(u) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  try {
+  const stats = async (pkg) => {
     const res = await fetch("https://rpc.onyx.testnets.gno.land:443", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: btoa(realm + ".StatsJSON()") } }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: btoa(pkg + ".StatsJSON()") } }),
     });
     const out = atob((await res.json()).result.response.ResponseBase.Data || "");
-    const s = JSON.parse(JSON.parse('"' + out.match(/^\("([\s\S]*)" string\)/)[1] + '"'));
-    set("s-open", s.open); set("s-locked", gnot(s.locked)); set("s-paid", gnot(s.paid)); set("s-done", s.completed);
+    return JSON.parse(JSON.parse('"' + out.match(/^\("([\s\S]*)" string\)/)[1] + '"'));
+  };
+  try {
+    const all = (await Promise.allSettled([stats(root + "/gild/v0"), stats(root + "/gild/v1")])).filter((r) => r.status === "fulfilled").map((r) => r.value);
+    if (!all.length) throw new Error("no data");
+    const sum = (k) => all.reduce((n, s) => n + Number(s[k]), 0);
+    set("s-open", sum("open")); set("s-locked", gnot(sum("locked"))); set("s-paid", gnot(sum("paid"))); set("s-done", sum("completed"));
   } catch {
     ["s-open", "s-locked", "s-paid", "s-done"].forEach((id) => set(id, "—"));
   }

@@ -5,10 +5,13 @@ const CHAIN_ID = "onyx-1";
 const CHAIN_NAME = "Gno.land Onyx";
 const RPC = "https://rpc.onyx.testnets.gno.land:443";
 const OWNER = "g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
-const REALM = `gno.land/r/${OWNER}/gild/v0`;
-const GNOWEB = `https://onyx.testnets.gno.land/r/${OWNER}/gild/v0`;
+const REALM = `gno.land/r/${OWNER}/gild/v0`; // the first board
+const BOARD1 = `gno.land/r/${OWNER}/gild/v1`; // gated tasks and direct offers
+const GNOWEB_ROOT = `https://onyx.testnets.gno.land/r/${OWNER}`;
 const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
-const PROFILES = `gno.land/r/${OWNER}/builders/v1`;
+const PROFILES_V1 = `gno.land/r/${OWNER}/builders/v1`;
+const PROFILES_V2 = `gno.land/r/${OWNER}/builders/v2`;
+let PROFILES = PROFILES_V1; // switches to v2 once that realm is live
 const FAUCET = "https://faucet.gno.land";
 const UGNOT = 1_000_000;
 const MIN_REWARD = 1; // GNOT
@@ -67,13 +70,48 @@ async function balanceOf(addr) {
   }
 }
 
+// Which newer realms are live. New realms wait for a package approver on
+// Onyx, so the app keeps working on the older ones until then.
+const live = { board1: false, dir2: false };
+let detected = null;
+function detect() {
+  return (detected ||= (async () => {
+    const ok = (p) => p.then(() => true, () => false);
+    [live.board1, live.dir2] = await Promise.all([ok(qjson("StatsJSON()", BOARD1)), ok(qjson("BuildersJSON(0, 1)", PROFILES_V2))]);
+    if (live.dir2) PROFILES = PROFILES_V2;
+  })());
+}
+
+// Tasks live on two boards: v0 (the first) and v1. Each task is tagged with
+// its board so links and actions go to the right realm.
+const pkgOf = (b) => (b === "v1" ? BOARD1 : REALM);
+const tag = (b) => (t) => t && Object.assign(t, { b, minDone: t.minDone || 0, invite: t.invite || "" });
+async function boards() { await detect(); return live.board1 ? ["v1", "v0"] : ["v0"]; }
+async function eachBoard(fn) {
+  const pages = await Promise.all((await boards()).map(async (b) => { const p = await fn(b); p.items.forEach(tag(b)); return p; }));
+  return { total: pages.reduce((n, p) => n + p.total, 0), items: pages.flatMap((p) => p.items).sort((x, y) => y.createdAt - x.createdAt) };
+}
+
 const api = {
-  stats: () => qjson("StatsJSON()"),
-  task: (id) => qjson(`TaskJSON(${int(id)})`),
-  tasks: (filter, offset) => qjson(`TasksJSON("${filter === "all" ? "all" : "open"}", ${int(offset)}, ${PAGE})`),
-  posted: (a, offset = 0) => qjson(`PosterTasksJSON("${addr(a)}", ${int(offset)}, ${PAGE})`),
-  doing: (a, offset = 0) => qjson(`DoerTasksJSON("${addr(a)}", ${int(offset)}, ${PAGE})`),
-  profile: (a) => qjson(`ProfileJSON("${addr(a)}")`),
+  stats: async () => {
+    const all = await Promise.all((await boards()).map((b) => qjson("StatsJSON()", pkgOf(b))));
+    return all.reduce((s, x) => ({ open: s.open + x.open, locked: s.locked + x.locked, paid: s.paid + x.paid, completed: s.completed + x.completed }), { open: 0, locked: 0, paid: 0, completed: 0 });
+  },
+  task: async (id, b = "v0") => tag(b)(await qjson(`TaskJSON(${int(id)})`, pkgOf(b))),
+  tasks: (filter) => eachBoard((b) => qjson(`TasksJSON("${filter === "all" ? "all" : "open"}", 0, 50)`, pkgOf(b))),
+  posted: (a) => eachBoard((b) => qjson(`PosterTasksJSON("${addr(a)}", 0, 50)`, pkgOf(b))),
+  doing: (a) => eachBoard((b) => qjson(`DoerTasksJSON("${addr(a)}", 0, 50)`, pkgOf(b))),
+  invites: async (a) => {
+    if (!(await boards()).includes("v1")) return { total: 0, items: [] };
+    const p = await qjson(`InvitesJSON("${addr(a)}", 0, 50)`, BOARD1);
+    p.items.forEach(tag("v1"));
+    return p;
+  },
+  // completed and earned come from the newest board, which counts both.
+  profile: async (a) => {
+    const ps = await Promise.all((await boards()).map((b) => qjson(`ProfileJSON("${addr(a)}")`, pkgOf(b))));
+    return { ...ps[0], posted: ps.reduce((n, p) => n + p.posted, 0), spent: ps.reduce((n, p) => n + p.spent, 0) };
+  },
   builders: (offset = 0) => qjson(`BuildersJSON(${int(offset)}, 50)`, BUILDERS),
 };
 function addr(a) {
@@ -302,14 +340,21 @@ function failBox(e) {
 
 // ---------- views ----------
 
+function taskHref(t) { return t.b === "v1" ? `#/t/${t.id}` : `#/task/${t.id}`; }
+function gateText(t) {
+  if (t.invite) return t.invite === wallet.address ? "Offered to you" : "Direct offer";
+  return t.minDone ? `${t.minDone}+ paid task${t.minDone > 1 ? "s" : ""}` : "";
+}
+function gate(t) { const g = gateText(t); return g ? `<span class="gate">${esc(g)}</span>` : ""; }
+
 function card(t) {
   const due = t.status === "open" || t.status === "taken"
     ? (t.deadline > now() ? `Due ${rel(t.deadline)}` : "Deadline passed")
     : t.status === "in_review" ? "Work sent" : date(t.closedAt);
-  return `<a class="card" href="#/task/${t.id}">
+  return `<a class="card" href="${taskHref(t)}">
     <div>
       <h3>${esc(t.title)}</h3>
-      <div class="meta" style="margin-top:10px">${pill(t.status)}<span class="cat">${esc(t.category)}</span><span>${esc(due)}</span><span>#${t.id}</span></div>
+      <div class="meta" style="margin-top:10px">${pill(t.status)}${gate(t)}<span class="cat">${esc(t.category)}</span><span>${esc(due)}</span></div>
     </div>
     <div class="amt">${gnot(t.reward)}<small>GNOT</small></div>
   </a>`;
@@ -340,26 +385,24 @@ async function boardView() {
       <div class="stat"><b>${s.completed}</b><span>Tasks completed</span></div>`;
   }).catch(() => {});
 
-  let offset = 0;
+  let items = [], shown = 0;
   const list = $("#list"), more = $("#more");
   async function load(reset) {
     if (reset) {
-      offset = 0;
       list.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
-    }
-    try {
-      const page = await api.tasks(filter, offset);
-      if (reset) list.innerHTML = "";
-      if (!page.items.length && offset === 0) {
+      try { items = (await api.tasks(filter)).items; } catch (e) { list.innerHTML = failBox(e); return; }
+      list.innerHTML = "";
+      shown = 0;
+      if (!items.length) {
         list.innerHTML = `<div class="empty"><h2>${filter === "open" ? "No open tasks right now" : "No tasks yet"}</h2><p>Post the first one. The reward is locked until the work is done.</p><a class="btn" href="#/post">Post a task</a></div>`;
-      } else {
-        list.insertAdjacentHTML("beforeend", page.items.map(card).join(""));
+        more.classList.add("hidden");
+        return;
       }
-      offset += page.items.length;
-      more.classList.toggle("hidden", offset >= page.total);
-    } catch (e) {
-      list.innerHTML = failBox(e);
     }
+    const next = items.slice(shown, shown + PAGE);
+    list.insertAdjacentHTML("beforeend", next.map(card).join(""));
+    shown += next.length;
+    more.classList.toggle("hidden", shown >= items.length);
   }
   view.querySelectorAll(".tabs button").forEach((b) => {
     b.classList.toggle("on", b.dataset.f === filter);
@@ -374,11 +417,11 @@ async function boardView() {
   load(true);
 }
 
-async function taskView(id) {
+async function taskView(id, board = "v0") {
   view.innerHTML = `<a class="back" href="#/">← All tasks</a><div class="skel" style="height:320px"></div>`;
   let t;
   try {
-    t = await api.task(id);
+    t = await api.task(id, board);
   } catch (e) {
     view.innerHTML = failBox(e);
     return;
@@ -418,6 +461,7 @@ async function taskView(id) {
           <li><span>Status</span><span>${pill(t.status)}</span></li>
           <li><span>Poster</span><span>${who(t.poster)}</span></li>
           <li><span>Doer</span><span>${who(t.doer)}</span></li>
+          <li><span>Who can take it</span><span>${t.invite ? `Only ${who(t.invite)}` : t.minDone ? `${t.minDone}+ paid tasks` : "Anyone"}</span></li>
           <li><span>Deadline</span><span title="${esc(date(t.deadline))}">${esc(date(t.deadline))}</span></li>
           ${t.claimableAt ? `<li><span>Auto-pay from</span><span>${esc(date(t.claimableAt))}</span></li>` : ""}
         </ul>
@@ -425,6 +469,8 @@ async function taskView(id) {
       </aside>
     </div>`;
 
+  // A gated task needs the viewer's record before we can say whether they qualify.
+  const myRec = me && t.minDone > 0 && t.status === "open" && !isPoster ? await api.profile(me).catch(() => null) : null;
   const act = $("#act");
   const btn = (fn, label, cls = "") => `<button class="btn ${cls}" data-fn="${fn}">${label}</button>`;
   let html = "";
@@ -436,8 +482,14 @@ async function taskView(id) {
       html = `<p class="callout">Waiting for a doer. You can cancel any time before someone takes it.</p>${btn("Cancel", "Cancel and refund", "danger")}`;
     } else if (past) {
       html = `<p class="callout">The deadline has passed. This task can no longer be taken.</p>`;
+    } else if (t.invite && t.invite !== me) {
+      html = `<p class="callout">This task was offered directly to ${who(t.invite)}. Only they can take it.</p>`;
+    } else if (t.minDone > 0 && (myRec?.completed ?? 0) < t.minDone) {
+      const n = myRec?.completed ?? 0;
+      html = `<p class="callout warn">This task is for builders with ${t.minDone} paid Gild task${t.minDone > 1 ? "s" : ""}. You have ${n}. The contract checks this, so it cannot be skipped.</p><a class="btn ghost" href="#/">Find open tasks</a>`;
     } else {
-      html = `${btn("Take", "Take this task", "gold")}<p class="note">Only you can work on it once you take it. Send your work before ${esc(date(t.deadline))}.</p>`;
+      const why = t.invite ? `<p class="callout ok">The poster offered this task to you directly.</p>` : t.minDone ? `<p class="callout ok">Your record qualifies: ${myRec.completed} paid task${myRec.completed === 1 ? "" : "s"}.</p>` : "";
+      html = `${why}${btn("Take", "Take this task", "gold")}<p class="note">Only you can work on it once you take it. Send your work before ${esc(date(t.deadline))}.</p>`;
     }
   } else if (t.status === "taken") {
     if (isDoer) {
@@ -501,14 +553,14 @@ async function taskView(id) {
       if (fn === "Release" && !confirm("Give this task back? Someone else can then take it.")) return;
       const changed = (n) => n && (n.status !== t.status || n.changesAsked !== t.changesAsked || n.workUrl !== t.workUrl);
       busy(b, true);
-      const ok = await call(fn, args, 0, async () => changed(await api.task(t.id)));
+      const ok = await call(fn, args, 0, async () => changed(await api.task(t.id, t.b)), pkgOf(t.b));
       busy(b, false);
       if (!ok) return;
       toast(doneText(fn));
-      await refreshAfter(() => api.task(t.id), changed);
+      await refreshAfter(() => api.task(t.id, t.b), changed);
       wallet.balance = await balanceOf(wallet.address);
       paintWallet();
-      taskView(t.id);
+      taskView(t.id, t.b);
     };
   });
 }
@@ -535,8 +587,10 @@ async function refreshAfter(read, changed, tries = 10) {
   }
 }
 
-function postView() {
+function postView(params = new URLSearchParams()) {
   const draft = JSON.parse(sessionStorage.getItem("gild.draft") || "{}");
+  const to = ADDR_RE.test(params.get("to") || "") ? params.get("to") : "";
+  if (to) { draft.who = "one"; draft.invite = to; }
   view.innerHTML = `
     <a class="back" href="#/">← Board</a>
     <div class="head"><div><h1>Post a task</h1><p class="sub">The reward is locked now and paid when you approve the work.</p></div></div>
@@ -550,6 +604,18 @@ function postView() {
         <div class="field"><label for="reward">Reward (GNOT)</label><input class="input" id="reward" type="number" min="${MIN_REWARD}" step="1" inputmode="decimal" value="${esc(draft.reward || 10)}"><span class="hint">At least ${MIN_REWARD} GNOT.</span></div>
         <div class="field"><label for="days">Deadline</label><select class="select" id="days">${[1, 3, 7, 14, 30, 60].map((d) => `<option value="${d}"${(draft.days || 7) == d ? " selected" : ""}>${d} day${d > 1 ? "s" : ""} from now</option>`).join("")}</select><span class="hint">Nobody can take it after this.</span></div>
       </div>
+      <div class="field" id="whof" hidden>
+        <label>Who can take it</label>
+        <div class="chips" id="who">
+          <button type="button" class="chip" data-w="any">Anyone</button>
+          <button type="button" class="chip" data-w="exp">Proven builders</button>
+          <button type="button" class="chip" data-w="one">One person</button>
+        </div>
+        <div id="who-exp" hidden><select class="select" id="mindone" aria-label="Paid tasks needed">${[1, 2, 3, 5, 10].map((n) => `<option value="${n}"${(draft.minDone || 1) == n ? " selected" : ""}>At least ${n} paid Gild task${n > 1 ? "s" : ""}</option>`).join("")}</select></div>
+        <div id="who-one" hidden><input class="input mono" id="invite" maxlength="40" placeholder="g1… address" autocomplete="off" value="${esc(draft.invite || "")}"><div id="who-pv" style="margin-top:10px"></div></div>
+        <span class="hint" id="who-hint"></span>
+        <span class="err" id="inverr"></span>
+      </div>
       <div class="summary"><div><b id="sum">—</b><div class="note">Locked now. Refund if nobody takes it.</div></div><button class="btn gold" id="go" type="submit">Lock reward and post</button></div>
       <span class="err" id="ferr"></span>
     </form>
@@ -558,7 +624,7 @@ function postView() {
       <div class="card preview" aria-live="polite">
         <div>
           <h3 id="pv-title">Your task title</h3>
-          <div class="meta" style="margin-top:10px"><span class="pill open">Open</span><span class="cat" id="pv-cat">code</span><span id="pv-due">Due in 7 days</span></div>
+          <div class="meta" style="margin-top:10px"><span class="pill open">Open</span><span id="pv-gate"></span><span class="cat" id="pv-cat">code</span><span id="pv-due">Due in 7 days</span></div>
         </div>
         <div class="amt" id="pv-amt">10<small>GNOT</small></div>
       </div>
@@ -583,8 +649,12 @@ function postView() {
     </div>`;
 
   let category = draft.category || "code";
+  let whoMode = draft.who || "any";
   const f = $("#f");
   const val = () => ({
+    who: whoMode,
+    minDone: Number($("#mindone").value),
+    invite: $("#invite").value.trim(),
     title: $("#title").value.trim(),
     details: $("#details").value.trim(),
     done: $("#done").value.trim(),
@@ -601,9 +671,42 @@ function postView() {
     $("#pv-cat").textContent = v.category;
     $("#pv-due").textContent = `Due in ${v.days} day${v.days > 1 ? "s" : ""}`;
     $("#pv-amt").innerHTML = `${r > 0 ? gnot(Math.round(r * UGNOT)) : "0"}<small>GNOT</small>`;
+    $("#pv-gate").innerHTML = live.board1 ? gate({ minDone: v.who === "exp" ? v.minDone : 0, invite: v.who === "one" ? v.invite || "x" : "" }) : "";
+    $("#who").querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.w === v.who));
+    $("#who-exp").hidden = v.who !== "exp";
+    $("#who-one").hidden = v.who !== "one";
+    $("#who-hint").textContent = {
+      any: "Anyone with a wallet can take it.",
+      exp: `Only people who already finished ${v.minDone} paid task${v.minDone > 1 ? "s" : ""} on Gild. The contract checks their record.`,
+      one: "Only this address can take it. They see it under Offers on their profile.",
+    }[v.who];
     sessionStorage.setItem("gild.draft", JSON.stringify(v));
   };
   f.addEventListener("input", sync);
+  $("#who").onclick = (e) => {
+    const c = e.target.closest("[data-w]");
+    if (!c) return;
+    whoMode = c.dataset.w;
+    sync();
+    if (whoMode === "one") $("#invite").focus();
+  };
+  let pvFor = "";
+  const invitePreview = async () => {
+    const a = $("#invite").value.trim();
+    if (a === pvFor) return;
+    pvFor = a;
+    const box = $("#who-pv");
+    if (!ADDR_RE.test(a)) { box.innerHTML = ""; return; }
+    const p = await people.one(a).catch(() => null);
+    if (pvFor !== a) return;
+    box.innerHTML = p ? builderCard({ ...p, name: p.name || short(a) }, { static: true }) : `<p class="note">No builder profile for this address yet. You can still offer it the task.</p>`;
+  };
+  $("#invite").addEventListener("input", invitePreview);
+  detect().then(() => {
+    $("#whof").hidden = !live.board1;
+    sync();
+    invitePreview();
+  });
   $("#cats").onclick = (e) => {
     const c = e.target.closest(".chip");
     if (!c) return;
@@ -622,7 +725,13 @@ function postView() {
     if (v.title.length < 3) return (err.textContent = "The title needs at least 3 characters.");
     if (!Number.isSafeInteger(ugnot) || ugnot < MIN_REWARD * UGNOT) return (err.textContent = `The reward must be at least ${MIN_REWARD} GNOT.`);
     if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v.title + v.details + v.done)) return (err.textContent = "Remove hidden control characters from the text.");
+    const v1 = live.board1;
+    const minDone = v1 && v.who === "exp" ? v.minDone : 0;
+    const invite = v1 && v.who === "one" ? v.invite : "";
+    if (v1 && v.who === "one" && !ADDR_RE.test(invite)) { $("#inverr").textContent = "Enter a Gno.land address that starts with g1."; $("#invite").focus(); return; }
+    $("#inverr").textContent = "";
     if (!wallet.address && !(await connect())) return;
+    if (invite && invite === wallet.address) { $("#inverr").textContent = "You cannot offer a task to yourself."; return; }
     if (wallet.balance != null && wallet.balance < ugnot + UGNOT) {
       err.innerHTML = `You need ${gnot(ugnot)} GNOT plus a little for the network fee. <a href="${FAUCET}" target="_blank" rel="noopener">Get test GNOT</a>.`;
       return;
@@ -630,20 +739,21 @@ function postView() {
     const deadline = now() + v.days * 86400;
     const go = $("#go");
     busy(go, true);
-    const before = await api.posted(wallet.address, 0).catch(() => ({ total: 0, items: [] }));
-    const ok = await call("Post", [v.title, v.details, v.done, v.category, deadline], ugnot, async () => (await api.posted(wallet.address, 0)).total > before.total);
+    const before = await api.posted(wallet.address).catch(() => ({ total: 0, items: [] }));
+    const args = v1 ? [v.title, v.details, v.done, v.category, deadline, minDone, invite] : [v.title, v.details, v.done, v.category, deadline];
+    const ok = await call("Post", args, ugnot, async () => (await api.posted(wallet.address)).total > before.total, v1 ? BOARD1 : REALM);
     busy(go, false);
     if (!ok) return;
     sessionStorage.removeItem("gild.draft");
     toast("Posted. The reward is locked.");
-    let id = null;
-    await refreshAfter(() => api.posted(wallet.address, 0), (p) => {
-      if (p.total > before.total && p.items[0]) id = p.items[0].id;
-      return id != null;
+    let made = null;
+    await refreshAfter(() => api.posted(wallet.address), (p) => {
+      if (p.total > before.total && p.items[0]) made = p.items[0];
+      return made != null;
     });
     wallet.balance = await balanceOf(wallet.address);
     paintWallet();
-    location.hash = id != null ? `#/task/${id}` : "#/";
+    location.hash = made ? taskHref(made) : "#/";
   };
 }
 
@@ -662,6 +772,7 @@ const SUGGEST = ["gno", "go", "rust", "typescript", "react", "solidity", "docs",
 
 let v1State = null; // null = unknown, true = live, false = not enabled yet
 async function v1Live() {
+  await detect();
   if (v1State !== null) return v1State;
   try { await qjson("BuildersJSON(0, 1)", PROFILES); v1State = true; } catch { v1State = false; }
   return v1State;
@@ -675,19 +786,27 @@ function fromV0(b) {
   };
 }
 
+// Profiles saved in builders/v1 still show after builders/v2 goes live.
+// They are marked `old` so their owner is asked to save once to move them.
+async function dirs() { await detect(); return live.dir2 ? [PROFILES_V2, PROFILES_V1] : [PROFILES_V1]; }
+
 const people = {
   async list() {
-    const [v1, v0] = await Promise.all([
-      (await v1Live()) ? qjson("BuildersJSON(0, 50)", PROFILES) : Promise.resolve({ items: [] }),
+    const ds = await dirs();
+    const [lists, v0] = await Promise.all([
+      Promise.all(ds.map((d, i) => qjson("BuildersJSON(0, 50)", d).then((r) => r.items.map((p) => ({ ...p, old: i > 0 })), () => []))),
       api.builders(0).catch(() => ({ items: [] })),
     ]);
-    const have = new Set(v1.items.map((b) => b.address));
-    return [...v1.items, ...v0.items.filter((b) => !have.has(b.address)).map(fromV0)];
+    const have = new Set();
+    const out = [];
+    for (const p of [...lists.flat(), ...v0.items.map(fromV0)]) if (!have.has(p.address)) { have.add(p.address); out.push(p); }
+    return out;
   },
   async one(a) {
-    if (await v1Live()) {
-      const p = await qjson(`ProfileJSON("${addr(a)}")`, PROFILES);
-      if (p) return p;
+    const ds = await dirs();
+    for (let i = 0; i < ds.length; i++) {
+      const p = await qjson(`ProfileJSON("${addr(a)}")`, ds[i]).catch(() => null);
+      if (p) return { ...p, old: i > 0 };
     }
     const v0 = await api.builders(0).catch(() => ({ items: [] }));
     const old = v0.items.find((b) => b.address === a);
@@ -750,12 +869,15 @@ async function profileView(a) {
   const mine = a === wallet.address;
   view.innerHTML = `<a class="back" href="#/builders">← Builders</a><div class="skel" style="height:220px"></div><div class="skel" style="height:96px;margin-top:16px"></div>`;
   try {
-    const [rec, bp, posted, doing] = await Promise.all([api.profile(a), people.one(a), api.posted(a), api.doing(a)]);
+    const [rec, bp, posted, doing, offers] = await Promise.all([api.profile(a), people.one(a), api.posted(a), api.doing(a), mine ? api.invites(a) : null]);
+    const openOffers = offers ? offers.items.filter((t) => t.status === "open" && t.deadline > now()) : [];
     const section = (title, page, empty) => `<section><h2>${title} <span class="quiet" style="font-weight:500">${page.total}</span></h2><div class="list">${page.items.length ? page.items.map(card).join("") : `<div class="empty" style="padding:32px"><p style="margin:0">${empty}</p></div>`}</div></section>`;
     const actions = mine
-      ? `<a class="btn gold" href="#/edit">${ICON.edit}${bp && !bp.legacy ? "Edit profile" : "Create profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button>`
-      : `<button class="btn ghost" id="shr">${ICON.share}Share</button><a class="btn" href="#/post">Post a task</a>`;
-    const nudge = mine && (!bp || bp.legacy)
+      ? `<a class="btn gold" href="#/edit">${ICON.edit}${!bp || bp.legacy ? "Create profile" : bp.old ? "Move profile" : "Edit profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button>`
+      : `<button class="btn ghost" id="shr">${ICON.share}Share</button>${live.board1 ? `<a class="btn gold" href="#/post?to=${esc(a)}">Hire${bp?.name ? ` ${esc(bp.name.split(" ")[0])}` : ""}</a>` : `<a class="btn" href="#/post">Post a task</a>`}`;
+    const nudge = mine && bp?.old
+      ? `<div class="callout" style="margin-bottom:28px">Builders moved to a new version that counts work from both Gild boards. <a href="#/edit"><b>Move your profile</b></a>. It takes one transaction and keeps everything you wrote.</div>`
+      : mine && (!bp || bp.legacy)
       ? rec.completed > 0
         ? `<div class="callout ok" style="margin-bottom:28px">You have paid work on record. <a href="#/edit"><b>Create your builder profile</b></a> so people can find you.</div>`
         : `<div class="callout" style="margin-bottom:28px">Finish one paid task to unlock a builder profile. <a href="#/"><b>Find work</b></a></div>`
@@ -784,6 +906,7 @@ async function profileView(a) {
         <div class="stat"><b>${rec.posted}</b><span>Tasks paid out</span></div>
         <div class="stat"><b>${gnot(rec.spent)}</b><span>GNOT paid</span></div>
       </div>
+      ${openOffers.length ? `<section style="margin-bottom:40px"><h2>Offers for you <span class="quiet" style="font-weight:500">${openOffers.length}</span></h2><p class="note" style="margin:-8px 0 16px">Posters offered these tasks to you directly. Only you can take them.</p><div class="list">${openOffers.map(card).join("")}</div></section>` : ""}
       <div class="cols">
         ${section(mine ? "Tasks you took" : "Tasks taken", doing, mine ? `None yet. <a href="#/">Find work</a>.` : "None yet.")}
         ${section(mine ? "Tasks you posted" : "Tasks posted", posted, mine ? `None yet. <a href="#/post">Post a task</a>.` : "None yet.")}
@@ -868,6 +991,7 @@ async function editView() {
   }
 
   const legacy = !cur || cur.legacy;
+  const moving = !!cur?.old;
   const s = {
     name: legacy ? "" : cur.name,
     headline: cur?.headline || "",
@@ -881,9 +1005,10 @@ async function editView() {
 
   view.innerHTML = `
     <a class="back" href="#/u/${esc(wallet.address)}">← Your profile</a>
-    <div class="head"><div><h1>${legacy ? "Create your profile" : "Edit profile"}</h1><p class="sub">This is what people see on the Builders list. Your tasks and earnings are added from Gild.</p></div></div>
+    <div class="head"><div><h1>${legacy ? "Create your profile" : moving ? "Move your profile" : "Edit profile"}</h1><p class="sub">This is what people see on the Builders list. Your tasks and earnings are added from Gild.</p></div></div>
     ${live ? "" : `<div class="callout warn" style="margin-bottom:24px">Profiles are waiting to be enabled on Gno.land. You can fill this in now; saving opens once the network enables it.</div>`}
     ${legacy && cur ? `<div class="callout" style="margin-bottom:24px">We filled in your headline and link from your old entry. Add a name and skills to finish.</div>` : ""}
+    ${moving ? `<div class="callout" style="margin-bottom:24px">Builders moved to a new version that counts work from both Gild boards. Everything below is from your current profile. Save once to move it.</div>` : ""}
     <div class="postgrid">
       <form class="form" id="pf" novalidate>
         <div class="row2">
@@ -901,9 +1026,9 @@ async function editView() {
           <div class="field"><label for="f-x">X <span class="quiet" style="font-weight:400">(optional)</span></label><div class="affix"><span>@</span><input class="input" id="f-x" maxlength="15" placeholder="handle"></div><span class="err" data-for="x"></span></div>
         </div>
         <div class="formbar">
-          <button class="btn gold" id="save" type="submit"${live ? "" : " disabled"}>${legacy ? "Publish profile" : "Save changes"}</button>
+          <button class="btn gold" id="save" type="submit"${live ? "" : " disabled"}>${legacy ? "Publish profile" : moving ? "Move profile" : "Save changes"}</button>
           <a class="btn ghost" href="#/u/${esc(wallet.address)}">Cancel</a>
-          ${!legacy ? `<button class="btn danger" id="leave" type="button" style="margin-left:auto">Remove from list</button>` : ""}
+          ${!legacy && !moving ? `<button class="btn danger" id="leave" type="button" style="margin-left:auto">Remove from list</button>` : ""}
         </div>
         <p class="note">Saving sends one transaction from your wallet. Only your address can change this profile.</p>
       </form>
@@ -1016,16 +1141,17 @@ async function meView() {
 // ---------- router ----------
 
 function route() {
-  const h = location.hash.replace(/^#\/?/, "");
+  const [h, q] = location.hash.replace(/^#\/?/, "").split("?");
+  const params = new URLSearchParams(q || "");
   const [page, arg] = h.split("/");
-  const navKey = page === "edit" ? "builders" : page === "u" ? (arg === wallet.address ? "me" : "builders") : page || "board";
+  const navKey = page === "edit" ? "builders" : page === "u" ? (arg === wallet.address ? "me" : "builders") : page === "t" || page === "task" ? "board" : page || "board";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === navKey));
   window.scrollTo(0, 0);
-  if (page === "task" && /^\d{1,15}$/.test(arg || "")) {
+  if ((page === "task" || page === "t") && /^\d{1,15}$/.test(arg || "")) {
     document.title = `Gild — Task #${arg}`;
-    return taskView(arg);
+    return taskView(arg, page === "t" ? "v1" : "v0");
   }
-  if (page === "post") { document.title = "Gild — Post a task"; return postView(); }
+  if (page === "post") { document.title = "Gild — Post a task"; return postView(params); }
   if (page === "u") { document.title = "Gild — Profile"; return profileView(decodeURIComponent(arg || "")); }
   if (page === "me") { document.title = "Gild — My tasks"; return meView(); }
   if (page === "builders") { document.title = "Gild — Builders"; return buildersView(); }
@@ -1035,7 +1161,8 @@ function route() {
 }
 
 async function init() {
-  $("#realm-link").href = GNOWEB;
+  $("#realm-link").href = `${GNOWEB_ROOT}/gild/v0`;
+  detect().then(() => { if (live.board1) $("#realm-link").href = `${GNOWEB_ROOT}/gild/v1`; });
   $("#wallet").onclick = async () => {
     if (wallet.address) location.hash = "#/me";
     else await connect();
