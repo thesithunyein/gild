@@ -11,4 +11,4 @@ mkdir -p "$ex/p/thesithunyein" "$ex/r/thesithunyein"
 cp -r "$here/p/thesithunyein/rep" "$ex/p/thesithunyein/"
 cp -r "$here/r/thesithunyein/gild" "$here/r/thesithunyein/builders" "$ex/r/thesithunyein/"
 cd "$GNOROOT/examples"
-"$GNO" test "$@" ./gno.land/p/thesithunyein/rep/v0/ ./gno.land/r/thesithunyein/gild/v0/ ./gno.land/r/thesithunyein/builders/v0/ ./gno.land/r/thesithunyein/builders/v1/
+"$GNO" test "$@" ./gno.land/p/thesithunyein/rep/v0/ ./gno.land/r/thesithunyein/gild/v0/ ./gno.land/r/thesithunyein/builders/v0/ ./gno.land/r/thesithunyein/builders/v1/ ./gno.land/r/thesithunyein/gild/v1/ ./gno.land/r/thesithunyein/builders/v2/
