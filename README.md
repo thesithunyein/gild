@@ -17,10 +17,10 @@ paid on approval, and paid automatically if the poster goes silent.
 [![Fee](https://img.shields.io/badge/platform_fee-0%25-1F7A4D?style=flat-square)](#why-gild)
 [![License](https://img.shields.io/badge/license-MIT-0B0B0C?style=flat-square)](LICENSE)
 
-[**Open the app**](https://gild.sithunyein.com/app) ·
-[Try it without a wallet](https://gild.sithunyein.com/app#/practice) ·
-[Website](https://gild.sithunyein.com) ·
-[Docs](https://gild.sithunyein.com/docs) ·
+[**Open the app**](https://gild.bar/app) ·
+[Try it without a wallet](https://gild.bar/app#/practice) ·
+[Website](https://gild.bar) ·
+[Docs](https://gild.bar/docs) ·
 [Live realm](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) ·
 [Contract docs](gno/README.md)
 
@@ -74,7 +74,7 @@ Plain facts you can check:
 - **A work record other realms can import.** `HasCompleted(addr, n)` is one
   call. Builders uses it to accept only people with paid work, and the board
   itself uses it for experience-gated tasks.
-- **Try before you connect.** [Practice mode](https://gild.sithunyein.com/app#/practice)
+- **Try before you connect.** [Practice mode](https://gild.bar/app#/practice)
   plays a whole task, both sides, without a wallet.
 
 ## The problem
@@ -242,12 +242,12 @@ from the [faucet](https://faucet.gno.land).
 
 | As a poster | As a doer |
 | --- | --- |
-| 1. Open the [app](https://gild.sithunyein.com/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
+| 1. Open the [app](https://gild.bar/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
 | 2. Click **Post a task**. Fill in the title, details and what "done" means. A live preview shows the card. | 2. Do the work. Paste a link that starts with `https://` and click **Send work**. |
 | 3. Pick a reward and a deadline, then **Lock reward and post**. | 3. Get paid on approval, or click **Claim reward** after 7 days of silence. |
 | 4. When work arrives: **Approve and pay**, or ask for changes once. | 4. See your record under **My work**. |
 
-No wallet yet? [Practice mode](https://gild.sithunyein.com/app#/practice)
+No wallet yet? [Practice mode](https://gild.bar/app#/practice)
 walks through one task from both sides and shows where the money is at every
 step.
 
@@ -289,19 +289,19 @@ upload in import order. To point the web app at your deployment, change
 | Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | ✅ Live on Onyx |
 | Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2) | ✅ Live on Onyx |
 | Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ✅ Live |
-| Web app | [gild.sithunyein.com](https://gild.sithunyein.com/app) | ✅ Live on Vercel |
+| Web app | [gild.bar](https://gild.bar/app) | ✅ Live on Vercel |
 
 **On chain so far.** The full flow has been run end to end on Onyx:
 
 | Task | Flow | Result |
 | --- | --- | --- |
-| [#1](https://gild.sithunyein.com/app#/task/1) Test run: confirm Gild pays on approval | Post, take, send work, approve, from `gnokey` | 5 GNOT paid |
-| [#2](https://gild.sithunyein.com/app#/task/2) Try Gild: take this task and send a link | Take and send work from the **Adena wallet in the web app**, approve from `gnokey` | 2 GNOT paid |
+| [#1](https://gild.bar/app#/task/1) Test run: confirm Gild pays on approval | Post, take, send work, approve, from `gnokey` | 5 GNOT paid |
+| [#2](https://gild.bar/app#/task/2) Try Gild: take this task and send a link | Take and send work from the **Adena wallet in the web app**, approve from `gnokey` | 2 GNOT paid |
 
 Both are labelled as tests. On top of those, six real tasks (#3–#8: translation,
 docs, testing, code, design, review; 65 GNOT locked) were posted from the
 project wallet **through Adena in the web app**, and the first builder joined
-[Builders](https://gild.sithunyein.com/app#/builders) the same way.
+[Builders](https://gild.bar/app#/builders) the same way.
 
 Every action has now run on chain from a real browser wallet: connect, post,
 take, send work, get paid, and join Builders.

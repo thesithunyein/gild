@@ -6,10 +6,21 @@
       "has": [
         {
           "type": "host",
+          "value": "gild.sithunyein.com"
+        }
+      ],
+      "destination": "https://gild.bar/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
           "value": "gildboard.vercel.app"
         }
       ],
-      "destination": "https://gild.sithunyein.com/:path*",
+      "destination": "https://gild.bar/:path*",
       "permanent": true
     },
     {
@@ -20,7 +31,7 @@
           "value": "gild-orcin.vercel.app"
         }
       ],
-      "destination": "https://gild.sithunyein.com/:path*",
+      "destination": "https://gild.bar/:path*",
       "permanent": true
     },
     {
@@ -31,7 +42,7 @@
           "value": "gild-sithunyein.vercel.app"
         }
       ],
-      "destination": "https://gild.sithunyein.com/:path*",
+      "destination": "https://gild.bar/:path*",
       "permanent": true
     }
   ]

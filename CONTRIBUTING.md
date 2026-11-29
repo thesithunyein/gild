@@ -9,7 +9,7 @@ the easiest to accept.
   what happened. A task ID or transaction hash helps a lot.
 - **Suggest a feature.** Open an issue first, so we can agree on the shape
   before you write code.
-- **Take a task.** Open tasks on the [board](https://gild.sithunyein.com/app)
+- **Take a task.** Open tasks on the [board](https://gild.bar/app)
   are paid. Some of them are about Gild itself.
 - **Send a pull request.** Fixes, tests and docs are always welcome.
 
