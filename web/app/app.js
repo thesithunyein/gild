@@ -152,7 +152,7 @@ async function readAccount() {
 async function connect() {
   const a = await waitForAdena();
   if (!a) {
-    toast(`Install the <a href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a> to continue. It is free.`, true, 8000);
+    toast(`Install the <a href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a> to continue. It is free. Or <a href="#/practice">try a practice task</a> first.`, true, 9000);
     return false;
   }
   const r = await a.AddEstablish("Gild");
@@ -365,7 +365,7 @@ async function boardView() {
   view.innerHTML = `
     <div class="head">
       <div><h1>Find work</h1><p class="sub">Every reward below is already locked in the contract.</p></div>
-      <a class="btn" href="#/post">Post a task</a>
+      <div class="pact"><a class="btn ghost" href="#/practice">Try it without a wallet</a><a class="btn" href="#/post">Post a task</a></div>
     </div>
     <div class="stats" id="stats">${[0, 1, 2, 3].map(() => `<div class="stat"><b>&nbsp;</b><span>&nbsp;</span></div>`).join("")}</div>
     <div class="head" style="margin-bottom:16px;align-items:center">
@@ -1138,6 +1138,130 @@ async function meView() {
   $("#c").onclick = connect;
 }
 
+// ---------- practice mode ----------
+//
+// A walkthrough of one task, played out in the browser. Nothing here touches
+// the chain or a wallet; it shows exactly what the contract does at each step
+// so people can learn the flow before using real (test) GNOT.
+
+function practiceView() {
+  const REWARD = 10;
+  const st = {
+    step: 0, // 0 post, 1 take, 2 submit, 3 review, 4 done
+    status: "draft",
+    end: "",
+    poster: 50, contract: 0, doer: 5,
+    record: 0, changes: false, days: 0,
+    log: [],
+  };
+  const call = (fn, args, who, note) => st.log.unshift({ fn, args, who, note });
+  const STEPS = ["Post", "Take", "Send work", "Review", "Paid"];
+  const ROLE = { poster: "Mia, the poster", doer: "Leo, the doer" };
+
+  view.innerHTML = `
+    <a class="back" href="#/">← Board</a>
+    <div class="head"><div>
+      <p class="eyebrow" style="margin:0 0 10px">Practice mode · nothing here touches the chain</p>
+      <h1>Try a task from start to finish</h1>
+      <p class="sub">Play both sides. Watch where the money is at every step, and which contract function runs.</p>
+    </div></div>
+    <ol class="pstep" id="pstep">${STEPS.map((s, i) => `<li data-i="${i}"><i>${i + 1}</i>${s}</li>`).join("")}</ol>
+    <div class="pgrid">
+      <section class="pstage" id="pstage" aria-live="polite"></section>
+      <aside class="side">
+        <div class="sidebox">
+          <p class="eyebrow">Where the money is</p>
+          <div class="ledger" id="ledger"></div>
+        </div>
+        <div class="sidebox soft">
+          <p class="eyebrow">Contract calls</p>
+          <ol class="plog" id="plog"></ol>
+        </div>
+      </aside>
+    </div>`;
+
+  const money = () => {
+    const row = (k, label, v, cls = "") => `<div class="lrow ${cls}" data-k="${k}"><span>${label}</span><b>${v} <small>GNOT</small></b></div>`;
+    $("#ledger").innerHTML =
+      row("poster", "Mia's wallet", st.poster) +
+      row("contract", "Gild contract", st.contract, "vault") +
+      row("doer", "Leo's wallet", st.doer) +
+      `<div class="lrec"><span>Leo's work record</span><b>${st.record} paid task${st.record === 1 ? "" : "s"}</b></div>`;
+    $("#plog").innerHTML = st.log.length
+      ? st.log.map((l) => `<li><code>${esc(l.fn)}(${esc(l.args)})</code><span>${esc(l.who)} · ${esc(l.note)}</span></li>`).join("")
+      : `<li class="quiet">No calls yet.</li>`;
+    $("#pstep").querySelectorAll("li").forEach((li) => {
+      const i = +li.dataset.i;
+      li.className = i < st.step ? "done" : i === st.step ? "on" : "";
+    });
+  };
+  const flash = (...keys) => keys.forEach((k) => {
+    const el = $(`#ledger [data-k="${k}"]`);
+    if (el) { el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
+  });
+
+  const taskCard = () => `
+    <div class="card preview" style="cursor:default">
+      <div><h3>Translate the Gild docs page into Spanish</h3>
+      <div class="meta" style="margin-top:10px">${st.status === "draft" ? `<span class="pill">Draft</span>` : pill(st.status)}<span class="cat">translation</span><span>Due in 7 days</span></div></div>
+      <div class="amt">${REWARD}<small>GNOT</small></div>
+    </div>`;
+  const as = (role) => `<div class="prole ${role}"><span></span>You are ${ROLE[role]}</div>`;
+  const choice = (id, label, cls = "") => `<button class="btn ${cls}" data-go="${id}">${label}</button>`;
+
+  const screens = {
+    0: () => `${as("poster")}${taskCard()}
+      <p class="ptext">Mia needs a page translated. She posts the task and sends the reward with it. The contract keeps the ${REWARD} GNOT, not Gild and not Mia.</p>
+      <div class="pacts">${choice("post", `Lock ${REWARD} GNOT and post`, "gold")}</div>`,
+    1: () => `${as("doer")}${taskCard()}
+      <p class="ptext">Leo sees the task. The reward is already locked, so he knows the money is there before he starts. Taking it means nobody else can.</p>
+      <div class="pacts">${choice("take", "Take this task", "gold")}${choice("cancel", "Or: Mia cancels before anyone takes it", "ghost")}</div>`,
+    2: () => `${as("doer")}${taskCard()}
+      <p class="ptext">Leo does the work and sends a link to it.</p>
+      <div class="field"><label>Link to your work</label><input class="input" value="https://github.com/leo/gild-docs-es/pull/1" readonly></div>
+      <div class="pacts">${choice("submit", "Send work", "gold")}</div>`,
+    3: () => `${as("poster")}${taskCard()}
+      <p class="ptext">Mia checks the work. She can approve it, or ask for changes once. If she says nothing for 7 days, Leo can claim the reward himself.</p>
+      ${st.changes ? `<p class="callout warn">Mia already asked for changes once. Now she approves, or the 7-day clock decides.</p>` : ""}
+      <div class="pacts">${choice("approve", `Approve and pay ${REWARD} GNOT`, "gold")}${st.changes ? "" : choice("changes", "Ask for changes", "ghost")}${choice("silent", "Or: Mia goes silent for 7 days", "ghost")}</div>`,
+    4: () => {
+      const refunded = st.end === "refund";
+      return `<div class="pdone">
+        <div class="pseal">${refunded ? "↩" : "✓"}</div>
+        <h2>${refunded ? "Refunded" : st.end === "silence" ? "Paid after 7 days of silence" : "Paid on approval"}</h2>
+        <p class="ptext">${refunded
+          ? `Nobody had taken the task, so Mia got all ${REWARD} GNOT back. Once someone takes a task, the poster can only cancel if no work arrives by the deadline.`
+          : `The contract sent ${REWARD} GNOT straight to Leo and added the task to his public work record. Other Gno.land apps can now check it: Builders lets him in, and tasks that ask for 1 paid task are open to him.`}</p>
+        <div class="pacts" style="justify-content:center">
+          <a class="btn gold" href="#/">Find a real task</a>
+          <a class="btn ghost" href="#/post">Post a real task</a>
+          <button class="btn ghost" data-go="again">Play again</button>
+        </div>
+        <p class="note" style="margin-top:18px">For the real thing you need the free <a href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a> and test GNOT from the <a href="${FAUCET}" target="_blank" rel="noopener">faucet</a>. Test GNOT has no real value.</p>
+      </div>`;
+    },
+  };
+
+  const paint = () => { $("#pstage").innerHTML = screens[st.step](); money(); };
+  const go = {
+    post: () => { st.poster -= REWARD; st.contract += REWARD; st.status = "open"; st.step = 1; call("Post", `"Translate…", …, send ${REWARD} GNOT`, "Mia", "reward locked"); flash("poster", "contract"); },
+    cancel: () => { st.poster += REWARD; st.contract -= REWARD; st.status = "refunded"; st.end = "refund"; st.step = 4; call("Cancel", "1", "Mia", "full refund"); flash("poster", "contract"); },
+    take: () => { st.status = "taken"; st.step = 2; call("Take", "1", "Leo", "only Leo can work on it now"); },
+    submit: () => { st.status = "in_review"; st.step = 3; call("Submit", `1, "https://…/pull/1"`, "Leo", "7-day review clock starts"); },
+    changes: () => { st.changes = true; st.status = "taken"; st.step = 2; call("RequestChanges", `1, "Fix the headings"`, "Mia", "back to Leo, once"); },
+    approve: () => { st.contract -= REWARD; st.doer += REWARD; st.record += 1; st.status = "paid"; st.end = "approval"; st.step = 4; call("Approve", "1", "Mia", `${REWARD} GNOT to Leo`); flash("contract", "doer"); },
+    silent: () => { st.contract -= REWARD; st.doer += REWARD; st.record += 1; st.status = "paid"; st.end = "silence"; st.step = 4; call("ClaimAfterSilence", "1", "Leo", `7 days passed, ${REWARD} GNOT to Leo`); flash("contract", "doer"); },
+    again: () => practiceView(),
+  };
+  $("#pstage").onclick = (e) => {
+    const b = e.target.closest("[data-go]");
+    if (!b) return;
+    go[b.dataset.go]();
+    if (b.dataset.go !== "again") paint();
+  };
+  paint();
+}
+
 // ---------- router ----------
 
 function route() {
@@ -1152,6 +1276,7 @@ function route() {
     return taskView(arg, page === "t" ? "v1" : "v0");
   }
   if (page === "post") { document.title = "Gild — Post a task"; return postView(params); }
+  if (page === "practice") { document.title = "Gild — Practice"; return practiceView(); }
   if (page === "u") { document.title = "Gild — Profile"; return profileView(decodeURIComponent(arg || "")); }
   if (page === "me") { document.title = "Gild — My tasks"; return meView(); }
   if (page === "builders") { document.title = "Gild — Builders"; return buildersView(); }

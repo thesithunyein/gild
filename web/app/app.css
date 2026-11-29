@@ -250,6 +250,46 @@ a.bcard:hover{border-color:var(--line2);box-shadow:0 8px 24px -12px rgba(11,11,1
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* practice mode */
+.pstep{list-style:none;margin:0 0 28px;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.pstep li{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--quiet)}
+.pstep li i{font-style:normal;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:var(--soft)}
+.pstep li.on{border-color:var(--ink);color:var(--ink)}
+.pstep li.on i{background:var(--ink);color:#fff}
+.pstep li.done{color:var(--ok)}
+.pstep li.done i{background:#F2FAF5;color:var(--ok)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+.pstage{border:1px solid var(--line);border-radius:24px;padding:28px;background:linear-gradient(180deg,#fff,#FFFDF8);display:grid;gap:18px;animation:pin .35s ease}
+@keyframes pin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.prole{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--quiet)}
+.prole span{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.prole.doer span{background:var(--ok)}
+.ptext{margin:0;font-size:16px;line-height:1.6;color:#3A3A3F}
+.pacts{display:flex;gap:10px;flex-wrap:wrap}
+.ledger{display:grid;gap:8px}
+.lrow{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;transition:background .6s}
+.lrow b{font-size:18px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lrow small{font-size:12px;color:var(--quiet);font-weight:500}
+.lrow.vault{border-color:#E9D9B4;background:#FFFBF1}
+.lrow.hit{animation:hit 1s ease}
+@keyframes hit{0%{box-shadow:0 0 0 0 rgba(184,145,58,.5)}100%{box-shadow:0 0 0 10px rgba(184,145,58,0)}}
+.lrec{display:flex;justify-content:space-between;padding:10px 4px 0;font-size:14px;color:var(--quiet)}
+.lrec b{color:var(--ink)}
+.plog{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13px}
+.plog li{display:grid;gap:2px}
+.plog code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+.plog span{color:var(--quiet)}
+.pdone{text-align:center;padding:12px 0}
+.pseal{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;background:linear-gradient(180deg,#C9A04A,#A9822F)}
+.pdone h2{font-size:28px;margin-bottom:10px}
+.pdone .ptext{max-width:560px;margin:0 auto 22px}
+@media (max-width:900px){.pgrid{grid-template-columns:1fr}}
+html[data-theme=dark] .pstage{background:linear-gradient(180deg,#17171A,#141417)}
+html[data-theme=dark] .ptext{color:#C8C8CE}
+html[data-theme=dark] .lrow.vault{background:rgba(217,182,106,.08);border-color:rgba(217,182,106,.35)}
+html[data-theme=dark] .pstep li.on i{color:#0D0D0F}
+html[data-theme=dark] .pstep li.done i{background:rgba(76,195,138,.12)}
+
 /* ---------- dark theme (toggle in the header; light is the default) ---------- */
 html[data-theme=dark]{--ink:#EDEDEA;--paper:#151518;--quiet:#9C9CA4;--line:#26262B;--line2:#36363C;--soft:#1C1C20;--goldtxt:#D9B66A;--ok:#4CC38A;--warn:#E0A64A;--bad:#F07B6F;color-scheme:dark}
 html[data-theme=dark],html[data-theme=dark] body,html[data-theme=dark] .top{background:#0D0D0F}
