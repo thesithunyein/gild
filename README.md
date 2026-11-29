@@ -283,11 +283,11 @@ upload in import order. To point the web app at your deployment, change
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) | ⏳ Deployed, waiting for package approval |
+| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) | ✅ Live on Onyx |
 | First board | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
 | Builders realm | [`gno.land/r/g1jw2…vpe6/builders/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v0) | ✅ Live on Onyx |
-| Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2) | ⏳ Deployed, waiting for package approval |
+| Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2) | ✅ Live on Onyx |
 | Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ✅ Live |
 | Web app | [gild.sithunyein.com](https://gild.sithunyein.com/app) | ✅ Live on Vercel |
 
