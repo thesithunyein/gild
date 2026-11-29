@@ -34,6 +34,7 @@ paid on approval, and paid automatically if the poster goes silent.
 
 ## Contents
 
+- [Hackathon checklist](#hackathon-checklist)
 - [What is Gild](#what-is-gild)
 - [At a glance](#at-a-glance)
 - [The problem](#the-problem)
@@ -50,6 +51,21 @@ paid on approval, and paid automatically if the poster goes silent.
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
+
+## Hackathon checklist
+
+Gild is an entry in the [Gnome Tavern Hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail). Every requirement, with proof:
+
+| Requirement | Where to check it |
+| --- | --- |
+| Live deployment on the Gno.land testnet | Board realm [`gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) and [`gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0), directory [`builders/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2), package [`rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0), all on Onyx (`onyx-1`). Web app: [gild.bar](https://gild.bar/app) |
+| Public code repository | This repo: [github.com/thesithunyein/gild](https://github.com/thesithunyein/gild), MIT license |
+| A real Gno component | 4 realms and 1 package written in Gno: escrow, payouts, refunds, a work record, gated tasks, direct offers, builder profiles. Source in [`gno/`](gno), readable on gnoweb via `$source` |
+| README explaining what it does and how to use it | This file, plus contract docs in [`gno/README.md`](gno/README.md) and user docs at [gild.bar/docs](https://gild.bar/docs) |
+| Demo video | Linked on the DoraHacks page |
+| Short description | Post work, pay on proof: a task board on Gno.land where the reward is locked in a realm before work starts, paid when the poster approves, and paid automatically after 7 days of silence. Every payout builds a public work record other realms can use. |
+| Name rule (no "Gno" prefix, no implied official link) | The project is called **Gild**. It is independent and not run or endorsed by Gno.land. |
+| Tests | 74 tests, passing on gno `master` and `chain/mainnet`. Run `./gno/test.sh` (see [Testing](#testing)) |
 
 ## What is Gild
 
