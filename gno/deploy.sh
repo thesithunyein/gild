@@ -64,8 +64,9 @@ deploy() {
 # In import order: gild imports rep, builders imports gild.
 # ONLY="board directory" deploys just those parts
 # (rep, gild, builders, profiles, board = gild/v1, directory = builders/v2,
-# board2 = gild/v2: disputes, arbiters and the verified record).
-ONLY="${ONLY:-rep gild builders profiles board directory board2}"
+# board2 = gild/v2: disputes, arbiters and the verified record,
+# grants = grants/v0: builder grants gated on the Gild record).
+ONLY="${ONLY:-rep gild builders profiles board directory board2 grants}"
 case " $ONLY " in *" rep "*) deploy "gno.land/p/$ADDR/rep/v0" "$build/p/$ADDR/rep/v0" ;; esac
 case " $ONLY " in *" gild "*) deploy "gno.land/r/$ADDR/gild/v0" "$build/r/$ADDR/gild/v0" ;; esac
 case " $ONLY " in *" builders "*) deploy "gno.land/r/$ADDR/builders/v0" "$build/r/$ADDR/builders/v0" ;; esac
@@ -73,6 +74,7 @@ case " $ONLY " in *" profiles "*) deploy "gno.land/r/$ADDR/builders/v1" "$build/
 case " $ONLY " in *" board "*) deploy "gno.land/r/$ADDR/gild/v1" "$build/r/$ADDR/gild/v1" ;; esac
 case " $ONLY " in *" directory "*) deploy "gno.land/r/$ADDR/builders/v2" "$build/r/$ADDR/builders/v2" ;; esac
 case " $ONLY " in *" board2 "*) deploy "gno.land/r/$ADDR/gild/v2" "$build/r/$ADDR/gild/v2" ;; esac
+case " $ONLY " in *" grants "*) deploy "gno.land/r/$ADDR/grants/v0" "$build/r/$ADDR/grants/v0" ;; esac
 
 echo
 echo "Done. Latest board: gno.land/r/$ADDR/gild/v2"

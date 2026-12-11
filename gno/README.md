@@ -125,6 +125,22 @@ their own; the realm uses `cur.Previous().Address()` and has no admin.
 | `BuildersJSON(offset, limit)` | All profiles with live Gild stats |
 | `Render("u/<addr>")` | A profile page on gnoweb |
 
+## Grants (grants/v0)
+
+A second realm built on the work record. It imports `gild/v2` and trusts it
+with one call.
+
+| Action | Who | Allowed when | Effect |
+| --- | --- | --- | --- |
+| `Fund` | Anyone, direct `maketx call` | One `ugnot` coin of 1 GNOT or more | Added to the pool. Funds only leave as grants. |
+| `Claim(note)` | A builder | `gild.HasVerified(caller, 2)`, never claimed before, pool has 5 GNOT, fewer than 5 grants paid today (UTC), note of 1 to 280 characters | 5 GNOT sent to the caller |
+
+Reads: `StatsJSON()`, `StatusJSON(addr)`, `GrantsJSON(offset, limit)`,
+`Eligible(addr)`, `HasClaimed(addr)`, `Pool()`, `ClaimsLeftToday()`.
+
+`Verified` raises the cost of a fake record but is not proof of identity, so
+grants are small, once per address, and capped per day. No admin key.
+
 ## Security notes
 
 - `Post` reads `unsafe.OriginSend()`, so it accepts only direct user calls

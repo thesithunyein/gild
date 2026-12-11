@@ -45,5 +45,11 @@
       "destination": "https://gild.bar/:path*",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/badge/:addr",
+      "destination": "/api/badge?addr=:addr"
+    }
   ]
 }

@@ -8,6 +8,7 @@ const OWNER = "g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
 const REALM = `gno.land/r/${OWNER}/gild/v0`; // the first board
 const BOARD1 = `gno.land/r/${OWNER}/gild/v1`; // gated tasks and direct offers
 const BOARD2 = `gno.land/r/${OWNER}/gild/v2`; // disputes, arbiters, verified record
+const GRANTS = `gno.land/r/${OWNER}/grants/v0`; // builder grants gated on the Gild record
 const GNOWEB_ROOT = `https://onyx.testnets.gno.land/r/${OWNER}`;
 const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
 const PROFILES_V1 = `gno.land/r/${OWNER}/builders/v1`;
@@ -73,14 +74,14 @@ async function balanceOf(addr) {
 
 // Which newer realms are live. New realms wait for a package approver on
 // Onyx, so the app keeps working on the older ones until then.
-const live = { board1: false, board2: false, dir2: false };
+const live = { board1: false, board2: false, dir2: false, grants: false };
 let detected = null;
 function detect() {
   return (detected ||= (async () => {
     // Onyx sometimes drops a request, so try each check up to 3 times before
     // deciding a realm is not live.
     const ok = async (f) => { for (let i = 0; i < 3; i++) { try { await f(); return true; } catch { await sleep(600 * (i + 1)); } } return false; };
-    [live.board1, live.board2, live.dir2] = await Promise.all([ok(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V2))]);
+    [live.board1, live.board2, live.dir2, live.grants] = await Promise.all([ok(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V2)), ok(() => qjson("StatsJSON()", GRANTS))]);
     if (live.dir2) PROFILES = PROFILES_V2;
   })());
 }
@@ -951,6 +952,7 @@ const ICON = {
   share: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`,
   edit: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`,
   copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`,
+  badge: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
 };
 
@@ -989,6 +991,43 @@ async function share(a) {
   } catch {}
 }
 
+// ----- badge and grants -----
+
+// The badge is an SVG served by /badge/<address> (web/api/badge.js), read
+// live from the board, so it can sit in a GitHub README or any web page.
+function badgeBox(a, name) {
+  const url = `${location.origin}/badge/${a}`;
+  const md = `[![${name ? esc(name) + " on Gild" : "Gild work record"}](${url})](${location.origin}/app#/u/${a})`;
+  return `<section class="sidebox" id="badgebox" hidden style="margin-bottom:28px">
+    <p class="eyebrow">Work badge</p>
+    <p style="margin:0 0 14px"><img src="/badge/${esc(a)}" alt="Gild work badge" height="20"></p>
+    <p class="note" style="margin:0 0 10px">Paste it into a GitHub README or a website. It updates from the chain every few minutes.</p>
+    <textarea class="textarea mono" id="bdgmd" readonly style="min-height:72px;font-size:13px">${md}</textarea>
+    <div class="pacts" style="margin-top:12px"><button class="btn sm" id="bdgcopy">${ICON.copy}Copy markdown</button></div>
+  </section>`;
+}
+
+async function grantStatus(a) {
+  try { return await qjson(`StatusJSON("${addr(a)}")`, GRANTS); } catch { return null; }
+}
+
+// grantCard is shown on your own profile once grants/v0 is live.
+function grantCard(g) {
+  const head = `<p class="eyebrow">Builder grant</p>`;
+  const src = `<a href="${GNOWEB_ROOT}/grants/v0" target="_blank" rel="noopener">How grants work</a>`;
+  if (g.claimed) return `<section class="sidebox soft" style="margin-bottom:28px">${head}<p style="margin:0">You claimed your 5 GNOT builder grant. ${src}.</p></section>`;
+  if (!g.eligible) {
+    const need = Math.max(0, 2 - g.verified);
+    return `<section class="sidebox soft" style="margin-bottom:28px">${head}<p style="margin:0">Get paid by ${need} more different poster${need === 1 ? "" : "s"} (5 GNOT or more each) to unlock a 5 GNOT builder grant. A separate realm checks your Gild record, so nobody has to approve you. ${src}.</p></section>`;
+  }
+  if (!g.canClaimNow) return `<section class="sidebox soft" style="margin-bottom:28px">${head}<p style="margin:0">Your record qualifies for a 5 GNOT grant, but the pool is empty or today's grants are taken. Try again later. ${src}.</p></section>`;
+  return `<section class="sidebox" style="margin-bottom:28px">${head}
+    <p style="margin:0 0 12px">Your Gild record qualifies you for a <b>5 GNOT builder grant</b>. The grants realm checked it on chain with one call. Nobody had to approve you.</p>
+    <div class="field"><label for="gnote">What will you build with it?</label><input class="input" id="gnote" maxlength="280" placeholder="A Gno SDK for…"><span class="err" id="gnoteerr"></span></div>
+    <button class="btn gold" id="claim">Claim 5 GNOT</button> <span class="note">${src}</span>
+  </section>`;
+}
+
 // ----- profile page -----
 
 async function profileView(a) {
@@ -1002,10 +1041,12 @@ async function profileView(a) {
     const [rec, bp, posted, doing, offers, arb] = await Promise.all([api.profile(a), people.one(a), api.posted(a), api.doing(a), mine ? api.invites(a) : null, mine ? api.arbitrating(a).catch(() => null) : null]);
     const openOffers = offers ? offers.items.filter((t) => t.status === "open" && t.deadline > now()) : [];
     const toDecide = arb ? arb.items.filter((t) => t.status === "disputed") : [];
+    const gs = mine && live.grants ? await grantStatus(a) : null;
+    const grantBox = gs ? grantCard(gs) : "";
     const section = (title, page, empty) => `<section><h2>${title} <span class="quiet" style="font-weight:500">${page.total}</span></h2><div class="list">${page.items.length ? page.items.map(card).join("") : `<div class="empty" style="padding:32px"><p style="margin:0">${empty}</p></div>`}</div></section>`;
     const actions = mine
-      ? `<a class="btn gold" href="#/edit">${ICON.edit}${!bp || bp.legacy ? "Create profile" : bp.old ? "Move profile" : "Edit profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button>`
-      : `<button class="btn ghost" id="shr">${ICON.share}Share</button>${live.board1 || live.board2 ? `<a class="btn gold" href="#/post?to=${esc(a)}">Hire${bp?.name ? ` ${esc(bp.name.split(" ")[0])}` : ""}</a>` : `<a class="btn" href="#/post">Post a task</a>`}`;
+      ? `<a class="btn gold" href="#/edit">${ICON.edit}${!bp || bp.legacy ? "Create profile" : bp.old ? "Move profile" : "Edit profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button><button class="btn ghost" id="bdg">${ICON.badge}Get your badge</button>`
+      : `<button class="btn ghost" id="shr">${ICON.share}Share</button><button class="btn ghost" id="bdg">${ICON.badge}Badge</button>${live.board1 || live.board2 ? `<a class="btn gold" href="#/post?to=${esc(a)}">Hire${bp?.name ? ` ${esc(bp.name.split(" ")[0])}` : ""}</a>` : `<a class="btn" href="#/post">Post a task</a>`}`;
     const nudge = mine && bp?.old
       ? `<div class="callout" style="margin-bottom:28px">Builders moved to a new version that counts work from both Gild boards. <a href="#/edit"><b>Move your profile</b></a>. It takes one transaction and keeps everything you wrote.</div>`
       : mine && (!bp || bp.legacy)
@@ -1031,6 +1072,8 @@ async function profileView(a) {
         ${bp ? linkRow(bp) : ""}
         ${bp && !bp.legacy ? `<p class="note" style="margin-top:18px">Profile updated ${esc(rel(bp.updatedAt))} · on the list since ${esc(new Date(bp.joinedAt * 1000).toLocaleDateString("en-US", { month: "short", year: "numeric" }))}</p>` : ""}
       </section>
+      ${badgeBox(a, bp?.name)}
+      ${grantBox}
       <div class="stats">
         <div class="stat"><b>${rec.completed}</b><span>Tasks done</span></div>
         <div class="stat"><b>${gnot(rec.earned)}</b><span>GNOT earned</span></div>
@@ -1048,6 +1091,23 @@ async function profileView(a) {
       <p class="note" style="margin-top:40px">Tasks and earnings come straight from the Gild contract. Nobody can edit them, including the builder. Other Gno.land apps can read them with <span class="mono">Completed(addr)</span>, or gate on work that is costly to fake with <span class="mono">HasVerified(addr, n)</span>.</p>`;
     if (bp?.name) document.title = `Gild — ${bp.name}`;
     $("#shr").onclick = () => share(a);
+    $("#bdg").onclick = () => { const box = $("#badgebox"); box.hidden = !box.hidden; if (!box.hidden) box.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    $("#bdgcopy").onclick = async () => { try { await navigator.clipboard.writeText($("#bdgmd").value); toast("Badge markdown copied."); } catch {} };
+    const claimBtn = $("#claim");
+    if (claimBtn) claimBtn.onclick = async () => {
+      const note = $("#gnote").value.trim();
+      if (!note || note.length > 280 || /[\u0000-\u001F\u007F]/.test(note)) { $("#gnoteerr").textContent = "Say what you will build, in one line of up to 280 characters."; return; }
+      const seen = async () => (await grantStatus(a))?.claimed === true;
+      busy(claimBtn, true);
+      const ok = await call("Claim", [note], 0, seen, GRANTS);
+      busy(claimBtn, false);
+      if (!ok) return;
+      toast("Grant claimed. 5 GNOT is on its way to your wallet.");
+      await refreshAfter(seen, (x) => x);
+      wallet.balance = await balanceOf(wallet.address);
+      paintWallet();
+      profileView(a);
+    };
     $("#cpy").onclick = async () => { try { await navigator.clipboard.writeText(a); toast("Address copied."); } catch {} };
   } catch (e) {
     view.innerHTML = failBox(e);
