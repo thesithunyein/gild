@@ -1,34 +1,41 @@
 # Gild
 
-> Post work. Pay on proof. A paid task board on Gno.land. A poster locks a reward in a Gno realm before work starts. One doer takes the task and sends a link to the work. The poster approves and the realm pays the doer. If the poster stays silent for 7 days after work is sent, the doer can claim the reward. If nobody takes the task, or no work arrives by the deadline, the poster gets a full refund. Every payout adds to a public work record that other realms can read with one call.
+> Post work. Pay on proof. A paid task board on Gno.land. A poster locks a reward in a Gno realm before work starts. One doer takes the task and sends a link to the work. The poster approves and the realm pays the doer. If the poster stays silent for 7 days after work is sent, the doer can claim the reward. If the work is not what was asked, the poster can dispute it: an arbiter named at posting decides the split, or with no arbiter the reward splits 50/50 after one round of changes. If nobody takes the task, or no work arrives by the deadline, the poster gets a full refund. Every full payout adds to a public work record that other realms can read with one call.
 
 Gild is an entry in the Gnome Tavern Hackathon (Gno.land, DoraHacks). The name is Gild; it is independent and not run or endorsed by Gno.land.
 
 ## Live deployment (Gno.land testnet, chain onyx-1)
 
-- Board realm (current): https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1
-- Board realm (first version, still live): https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0
+- Board realm (current, v2: disputes, arbiters, verified record): https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2
+- Earlier boards, still live: https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1 and https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0
 - Builders directory: https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2
 - Work-record package: https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0
 - Web app: https://gild.bar/app
-- Try it without a wallet (practice mode): https://gild.bar/app#/practice
+- Try it without a wallet, including a dispute (practice mode): https://gild.bar/app#/practice
 
 ## Code
 
 - Public repository (MIT): https://github.com/thesithunyein/gild
 - Gno source: https://github.com/thesithunyein/gild/tree/main/gno
-- 74 tests, passing on gno master and chain/mainnet
+- 119 tests, run in GitHub Actions against gno master on every push
 
 ## What the Gno code does
 
 - Locks rewards in the realm at Post, pays on Approve or ClaimAfterSilence, refunds on Cancel
 - One doer per task; the poster can ask for changes once
-- Experience-gated tasks: a poster can require N paid Gild tasks (HasCompleted)
+- Disputes: Dispute, Resolve (arbiter picks the doer's share, 0-100%), SettleStale (50/50 after 14 days with no decision)
+- Experience-gated tasks: a poster can require N distinct verified posters (HasVerified)
 - Direct offers: a poster can offer a task to one address (Hire)
-- Public work record: Completed, Earned, HasCompleted, readable by any realm
+- Public work record: Completed, Earned, Verified, HasVerified, Disputes, readable by any realm
 - Builders directory: profiles only people with paid Gild work can create
 - gnoweb pages for the board, tasks and work records
 - No admin key, no fee, no upgrade path
+
+## For AI agents
+
+- Agent guide (setup with gnomcp, every function and its arguments, example prompts): https://github.com/thesithunyein/gild/blob/main/AGENTS.md
+- Reads: vm/qeval on gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2, e.g. TasksJSON("open", 0, 20), TaskJSON(id), ProfileJSON(addr)
+- Writes: MsgCall to the same realm; scope an agent session to that path only
 
 ## Docs
 

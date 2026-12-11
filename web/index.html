@@ -112,6 +112,7 @@ Post a task
 <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Money locked first</li>
 <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Auto-pay after 7 days</li>
 <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Refund if not taken</li>
+<li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Fair disputes</li>
 </ul>
 </div>
 
@@ -164,7 +165,7 @@ Post a task
 <div class="fcard" data-step="2"><p class="flab">03 · Prove</p><canvas class="fcv" data-shape="2" width="160" height="120" aria-hidden="true"></canvas><h3>Work is sent</h3><p class="fsub">A link to the result.</p></div>
 <div class="fcard" data-step="3"><p class="flab">04 · Pay</p><canvas class="fcv" data-shape="3" width="160" height="120" aria-hidden="true"></canvas><h3>Approve and pay</h3><p class="fsub">Paid in seconds.</p></div>
 </div>
-<div class="fcol fout"><p class="fhead">How it ends</p><div class="fpill"><b>Approved</b> · doer paid</div><div class="fpill"><b>7 days silent</b> · doer paid</div><div class="fpill"><b>Never taken</b> · full refund</div></div>
+<div class="fcol fout"><p class="fhead">How it ends</p><div class="fpill"><b>Approved</b> · doer paid</div><div class="fpill"><b>7 days silent</b> · doer paid</div><div class="fpill"><b>Never taken</b> · full refund</div><div class="fpill"><b>Disputed</b> · arbiter splits it</div></div>
 </div>
 </section>
 
@@ -215,7 +216,15 @@ Post a task
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Can the poster ask for changes?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
-<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes, once. After that they approve, or the 7-day clock decides.</p>
+<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes, once. After that they approve, dispute the work, or the 7-day clock decides.</p>
+</details>
+<details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
+<summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">What if the work is bad?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
+<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Dispute it before the 7 days end. If you named an arbiter when posting, they choose how the reward is split, from 0 to 100%. With no arbiter, you ask for changes once first; a dispute on the next version splits the reward 50/50. Either way, every dispute shows on both public profiles. <a href="/app#/practice" style="color:#8A6A1F">Try a dispute without a wallet</a>.</p>
+</details>
+<details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
+<summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Can AI agents use Gild?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
+<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes. Gild is a plain Gno realm with JSON reads and one function per action, so an agent connected through gnomcp can find tasks, take them, send work and approve it. Give it a session limited to the Gild board and it cannot touch anything else in your wallet. <a href="https://github.com/thesithunyein/gild/blob/main/AGENTS.md" style="color:#8A6A1F">Agent guide</a>.</p>
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">What does it cost?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
@@ -258,7 +267,7 @@ Post a task
 
 <script>
 (async () => {
-  // Totals across both Gild boards. gild/v1 may still be waiting for approval.
+  // Totals across every Gild board (v0, v1, v2).
   const root = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   const gnot = (u) => (Number(u) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -272,7 +281,7 @@ Post a task
     return JSON.parse(JSON.parse('"' + out.match(/^\("([\s\S]*)" string\)/)[1] + '"'));
   };
   try {
-    const all = (await Promise.allSettled([stats(root + "/gild/v0"), stats(root + "/gild/v1")])).filter((r) => r.status === "fulfilled").map((r) => r.value);
+    const all = (await Promise.allSettled([stats(root + "/gild/v0"), stats(root + "/gild/v1"), stats(root + "/gild/v2")])).filter((r) => r.status === "fulfilled").map((r) => r.value);
     if (!all.length) throw new Error("no data");
     const sum = (k) => all.reduce((n, s) => n + Number(s[k]), 0);
     set("s-open", sum("open")); set("s-locked", gnot(sum("locked"))); set("s-paid", gnot(sum("paid"))); set("s-done", sum("completed"));

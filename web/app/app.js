@@ -77,8 +77,10 @@ const live = { board1: false, board2: false, dir2: false };
 let detected = null;
 function detect() {
   return (detected ||= (async () => {
-    const ok = (p) => p.then(() => true, () => false);
-    [live.board1, live.board2, live.dir2] = await Promise.all([ok(qjson("StatsJSON()", BOARD1)), ok(qjson("StatsJSON()", BOARD2)), ok(qjson("BuildersJSON(0, 1)", PROFILES_V2))]);
+    // Onyx sometimes drops a request, so try each check up to 3 times before
+    // deciding a realm is not live.
+    const ok = async (f) => { for (let i = 0; i < 3; i++) { try { await f(); return true; } catch { await sleep(600 * (i + 1)); } } return false; };
+    [live.board1, live.board2, live.dir2] = await Promise.all([ok(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V2))]);
     if (live.dir2) PROFILES = PROFILES_V2;
   })());
 }
@@ -379,12 +381,15 @@ async function boardView() {
       <div class="pact"><a class="btn ghost" href="#/practice">Try it without a wallet</a><a class="btn" href="#/post">Post a task</a></div>
     </div>
     <div class="stats" id="stats">${[0, 1, 2, 3].map(() => `<div class="stat"><b>&nbsp;</b><span>&nbsp;</span></div>`).join("")}</div>
-    <div class="head" style="margin-bottom:16px;align-items:center">
+    <div class="dirbar">
       <div class="tabs" role="tablist">
         <button data-f="open" role="tab">Open</button>
         <button data-f="all" role="tab">All tasks</button>
       </div>
+      <label class="search">${ICON.search}<input id="tq" type="search" placeholder="Search tasks" autocomplete="off" aria-label="Search tasks"></label>
+      <select class="select" id="tsort" aria-label="Sort"><option value="new">Newest</option><option value="reward">Highest reward</option><option value="due">Due soonest</option></select>
     </div>
+    <div class="chips" id="tcats" style="margin-bottom:20px">${["all", ...CATEGORIES].map((c) => `<button type="button" class="chip sm" data-c="${c}">${c === "all" ? "All" : c}</button>`).join("")}</div>
     <div class="list" id="list"></div>
     <div class="more"><button class="btn ghost hidden" id="more">Show more</button></div>`;
 
@@ -396,16 +401,30 @@ async function boardView() {
       <div class="stat"><b>${s.completed}</b><span>Tasks completed</span></div>`;
   }).catch(() => {});
 
-  let items = [], shown = 0;
+  let all = [], items = [], shown = 0;
+  let cat = sessionStorage.getItem("gild.cat") || "all";
   const list = $("#list"), more = $("#more");
-  async function load(reset) {
+  // Search, category and sort run on the tasks already loaded from the chain.
+  const refine = () => {
+    const q = $("#tq").value.trim().toLowerCase();
+    const sort = $("#tsort").value;
+    items = all.filter((t) => (cat === "all" || t.category === cat) && (!q || `${t.title} ${t.details} ${t.done} ${t.category}`.toLowerCase().includes(q)));
+    items.sort((x, y) => sort === "reward" ? y.reward - x.reward : sort === "due" ? x.deadline - y.deadline : y.createdAt - x.createdAt);
+    $("#tcats").querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.c === cat));
+  };
+  async function load(reset, fetch = true) {
     if (reset) {
-      list.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
-      try { items = (await api.tasks(filter)).items; } catch (e) { list.innerHTML = failBox(e); return; }
+      if (fetch) {
+        list.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+        try { all = (await api.tasks(filter)).items; } catch (e) { list.innerHTML = failBox(e); return; }
+      }
+      refine();
       list.innerHTML = "";
       shown = 0;
       if (!items.length) {
-        list.innerHTML = `<div class="empty"><h2>${filter === "open" ? "No open tasks right now" : "No tasks yet"}</h2><p>Post the first one. The reward is locked until the work is done.</p><a class="btn" href="#/post">Post a task</a></div>`;
+        list.innerHTML = all.length
+          ? `<div class="empty"><h2>No tasks match</h2><p>Try another search or category.</p></div>`
+          : `<div class="empty"><h2>${filter === "open" ? "No open tasks right now" : "No tasks yet"}</h2><p>Post the first one. The reward is locked until the work is done.</p><a class="btn" href="#/post">Post a task</a></div>`;
         more.classList.add("hidden");
         return;
       }
@@ -424,6 +443,15 @@ async function boardView() {
       load(true);
     };
   });
+  $("#tcats").onclick = (e) => {
+    const c = e.target.closest("[data-c]");
+    if (!c) return;
+    cat = c.dataset.c;
+    sessionStorage.setItem("gild.cat", cat);
+    load(true, false);
+  };
+  $("#tq").oninput = () => load(true, false);
+  $("#tsort").onchange = () => load(true, false);
   more.onclick = () => load(false);
   load(true);
 }
@@ -1258,18 +1286,19 @@ function practiceView() {
     end: "",
     poster: 50, contract: 0, doer: 5,
     record: 0, changes: false, days: 0,
+    share: 0, arbiter: true,
     log: [],
   };
   const call = (fn, args, who, note) => st.log.unshift({ fn, args, who, note });
   const STEPS = ["Post", "Take", "Send work", "Review", "Paid"];
-  const ROLE = { poster: "Mia, the poster", doer: "Leo, the doer" };
+  const ROLE = { poster: "Mia, the poster", doer: "Leo, the doer", arbiter: "Ana, the arbiter" };
 
   view.innerHTML = `
     <a class="back" href="#/">← Board</a>
     <div class="head"><div>
       <p class="eyebrow" style="margin:0 0 10px">Practice mode · nothing here touches the chain</p>
       <h1>Try a task from start to finish</h1>
-      <p class="sub">Play both sides. Watch where the money is at every step, and which contract function runs.</p>
+      <p class="sub">Play the poster, the doer and the arbiter. Watch where the money is at every step, and which contract function runs.</p>
     </div></div>
     <ol class="pstep" id="pstep">${STEPS.map((s, i) => `<li data-i="${i}"><i>${i + 1}</i>${s}</li>`).join("")}</ol>
     <div class="pgrid">
@@ -1298,7 +1327,8 @@ function practiceView() {
       : `<li class="quiet">No calls yet.</li>`;
     $("#pstep").querySelectorAll("li").forEach((li) => {
       const i = +li.dataset.i;
-      li.className = i < st.step ? "done" : i === st.step ? "on" : "";
+      const at = st.step === 5 ? 3 : st.step; // the arbiter's screen is part of Review
+      li.className = i < at ? "done" : i === at ? "on" : "";
     });
   };
   const flash = (...keys) => keys.forEach((k) => {
@@ -1329,14 +1359,27 @@ function practiceView() {
     3: () => `${as("poster")}${taskCard()}
       <p class="ptext">Mia checks the work. She can approve it, or ask for changes once. If she says nothing for 7 days, Leo can claim the reward himself.</p>
       ${st.changes ? `<p class="callout warn">Mia already asked for changes once. Now she approves, or the 7-day clock decides.</p>` : ""}
-      <div class="pacts">${choice("approve", `Approve and pay ${REWARD} GNOT`, "gold")}${st.changes ? "" : choice("changes", "Ask for changes", "ghost")}${choice("silent", "Or: Mia goes silent for 7 days", "ghost")}</div>`,
+      <div class="pacts">${choice("approve", `Approve and pay ${REWARD} GNOT`, "gold")}${st.changes ? "" : choice("changes", "Ask for changes", "ghost")}${choice("silent", "Or: Mia goes silent for 7 days", "ghost")}</div>
+      <div class="pfork">
+        <p class="eyebrow" style="margin:0 0 8px">Not what she asked for?</p>
+        <p class="ptext" style="margin:0 0 12px">Mia can dispute the work before the 7 days end. If she named an arbiter when posting, the arbiter decides the split. With no arbiter, she must ask for changes once first, and a dispute then splits the reward 50/50.</p>
+        <div class="pacts">${choice("dispute", "Dispute it: Ana, the arbiter, decides", "danger")}${st.changes ? choice("split", "Dispute it with no arbiter: 50/50", "ghost") : ""}</div>
+      </div>`,
+    5: () => `${as("arbiter")}${taskCard()}
+      <p class="ptext">Mia disputed the work: <i>"Half the page is still in English."</i> Ana was named as the arbiter when the task was posted. She reads the task, the work and the reason, then picks Leo's share. Nobody else can decide, and if Ana does nothing for 14 days, either side can split it 50/50.</p>
+      <div class="field"><label for="pshare">Leo's share: <b id="psv">70</b>%</label><input id="pshare" type="range" min="0" max="100" step="10" value="70" style="width:100%"><span class="hint">100% pays Leo in full and counts on his record. 0% refunds Mia.</span></div>
+      <div class="pacts">${choice("resolve", "Decide and pay out", "gold")}</div>`,
     4: () => {
       const refunded = st.end === "refund";
+      const split = st.end === "split";
+      const toLeo = REWARD * st.share / 100;
       return `<div class="pdone">
-        <div class="pseal">${refunded ? "↩" : "✓"}</div>
-        <h2>${refunded ? "Refunded" : st.end === "silence" ? "Paid after 7 days of silence" : "Paid on approval"}</h2>
+        <div class="pseal">${refunded ? "↩" : split ? "⚖" : "✓"}</div>
+        <h2>${refunded ? "Refunded" : split ? `Dispute settled: ${st.share}% to Leo` : st.end === "silence" ? "Paid after 7 days of silence" : "Paid on approval"}</h2>
         <p class="ptext">${refunded
           ? `Nobody had taken the task, so Mia got all ${REWARD} GNOT back. Once someone takes a task, the poster can only cancel if no work arrives by the deadline.`
+          : split
+          ? `${st.arbiter ? "Ana decided" : "With no arbiter, the contract split it"}: ${toLeo} GNOT to Leo and ${REWARD - toLeo} GNOT back to Mia, in the same transaction. ${st.share === 100 ? "A full payout counts on Leo's work record." : "A split does not count as a completed task."} The dispute now shows on both public profiles, so people who dispute a lot, or whose work is often disputed, are easy to spot.`
           : `The contract sent ${REWARD} GNOT straight to Leo and added the task to his public work record. Other Gno.land apps can now check it: Builders lets him in, and tasks that ask for 1 paid task are open to him.`}</p>
         <div class="pacts" style="justify-content:center">
           <a class="btn gold" href="#/">Find a real task</a>
@@ -1348,7 +1391,12 @@ function practiceView() {
     },
   };
 
-  const paint = () => { $("#pstage").innerHTML = screens[st.step](); money(); };
+  const paint = () => {
+    $("#pstage").innerHTML = screens[st.step]();
+    money();
+    const r = $("#pshare");
+    if (r) r.oninput = () => ($("#psv").textContent = r.value);
+  };
   const go = {
     post: () => { st.poster -= REWARD; st.contract += REWARD; st.status = "open"; st.step = 1; call("Post", `"Translate…", …, send ${REWARD} GNOT`, "Mia", "reward locked"); flash("poster", "contract"); },
     cancel: () => { st.poster += REWARD; st.contract -= REWARD; st.status = "refunded"; st.end = "refund"; st.step = 4; call("Cancel", "1", "Mia", "full refund"); flash("poster", "contract"); },
@@ -1356,6 +1404,20 @@ function practiceView() {
     submit: () => { st.status = "in_review"; st.step = 3; call("Submit", `1, "https://…/pull/1"`, "Leo", "7-day review clock starts"); },
     changes: () => { st.changes = true; st.status = "taken"; st.step = 2; call("RequestChanges", `1, "Fix the headings"`, "Mia", "back to Leo, once"); },
     approve: () => { st.contract -= REWARD; st.doer += REWARD; st.record += 1; st.status = "paid"; st.end = "approval"; st.step = 4; call("Approve", "1", "Mia", `${REWARD} GNOT to Leo`); flash("contract", "doer"); },
+    dispute: () => { st.arbiter = true; st.status = "disputed"; st.step = 5; call("Dispute", `1, "Half the page is still in English"`, "Mia", "waiting for the arbiter"); },
+    resolve: () => {
+      const pct = Number($("#pshare").value);
+      const toLeo = REWARD * pct / 100;
+      st.share = pct; st.contract -= REWARD; st.doer += toLeo; st.poster += REWARD - toLeo;
+      if (pct === 100) st.record += 1;
+      st.status = pct === 100 ? "paid" : pct === 0 ? "refunded" : "split"; st.end = "split"; st.step = 4;
+      call("Resolve", `1, ${pct}`, "Ana", `${toLeo} GNOT to Leo, ${REWARD - toLeo} to Mia`); flash("contract", "doer", "poster");
+    },
+    split: () => {
+      st.arbiter = false; st.share = 50; st.contract -= REWARD; st.doer += REWARD / 2; st.poster += REWARD / 2;
+      st.status = "split"; st.end = "split"; st.step = 4;
+      call("Dispute", `1, "Still not right"`, "Mia", "no arbiter: split 50/50 at once"); flash("contract", "doer", "poster");
+    },
     silent: () => { st.contract -= REWARD; st.doer += REWARD; st.record += 1; st.status = "paid"; st.end = "silence"; st.step = 4; call("ClaimAfterSilence", "1", "Leo", `7 days passed, ${REWARD} GNOT to Leo`); flash("contract", "doer"); },
     again: () => practiceView(),
   };

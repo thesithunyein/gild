@@ -45,6 +45,7 @@ and split fairly if the work is disputed.
 - [The work record](#the-work-record)
 - [Gated tasks and direct offers](#gated-tasks-and-direct-offers)
 - [Get started](#get-started)
+- [Use Gild from an AI agent](#use-gild-from-an-ai-agent)
 - [Deployments](#deployments)
 - [Project structure](#project-structure)
 - [Testing](#testing)
@@ -105,7 +106,11 @@ Plain facts you can check:
   pairs who paid each other, so one spare wallet is not enough to fake it.
   The board uses it for experience-gated tasks.
 - **Try before you connect.** [Practice mode](https://gild.bar/app#/practice)
-  plays a whole task, both sides, without a wallet.
+  plays a whole task without a wallet, including a dispute settled by an
+  arbiter.
+- **Built for AI agents too.** Through [gnomcp](https://github.com/gnoverse/gno-mcp),
+  an agent can find tasks, take them, send work, approve and dispute, inside a
+  session limited to the Gild board. See [AGENTS.md](AGENTS.md).
 
 ## The problem
 
@@ -338,6 +343,29 @@ Custom namespaces are not open yet, so the scripts publish under your address
 upload in import order. To point the web app at your deployment, change
 `OWNER` in [`web/app/app.js`](web/app/app.js).
 
+## Use Gild from an AI agent
+
+Gild is a plain Gno realm: JSON reads and one function per action. That makes it
+easy for AI agents. With [gnomcp](https://github.com/gnoverse/gno-mcp), the MCP
+server for gno.land, Claude Code, Cursor or Gemini CLI can use the board for you:
+
+```text
+gno_session_propose(profile="onyx",
+  allow_paths=["gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2"],
+  spend_limit="30000000ugnot", expires_in="1h")
+```
+
+You sign that session with your own `gnokey`. The agent can then call Gild and
+nothing else, and can spend at most the limit. Then just ask:
+
+- "Show me open code tasks on Gild worth at least 5 GNOT."
+- "Take task 7 and send https://github.com/me/repo/pull/3 as the work."
+- "I'm the arbiter on task 12. Summarize the dispute and suggest a split."
+
+[AGENTS.md](AGENTS.md) has the setup, every function with its arguments, and the
+safety rules agents should follow. A machine-readable summary is at
+[gild.bar/llms.txt](https://gild.bar/llms.txt).
+
 ## Deployments
 
 | Part | Path | Status |
@@ -371,6 +399,7 @@ take, send work, get paid, and join Builders.
 ```
 gild/
 ├── README.md                     you are here
+├── AGENTS.md                     how AI agents use Gild through gnomcp
 ├── LICENSE                       MIT
 ├── SECURITY.md                   how to report a vulnerability
 ├── CONTRIBUTING.md               how to propose changes
@@ -421,9 +450,10 @@ gild/
     ├── flow.js                   animated money-flow diagram
     ├── theme.js / theme.css      light and dark mode
     ├── docs/index.html           user docs
+    ├── llms.txt                  machine-readable summary for AI tools
     ├── app/
     │   ├── index.html            app shell
-    │   ├── app.js                board, task, post, profiles, hiring, practice, wallet
+    │   ├── app.js                board (search, filters), task, post, disputes, profiles, hiring, practice, wallet
     │   └── app.css
     ├── favicon.svg
     └── vercel.json
@@ -494,7 +524,9 @@ public issue for a vulnerability.
 - [x] Disputes with optional arbiters, and a 50/50 fallback
 - [x] A verified work record that is costly to fake
 - [x] Light and dark mode
-- [ ] Search and category filters on the board
+- [x] Search, category filter and sorting on the board
+- [x] Practice mode with disputes
+- [x] Agent guide: use Gild from Claude, Cursor or Gemini through gnomcp
 - [ ] Mainnet deployment when transfers open
 - [ ] More realms built on the work record: grants, bounty programs, gated chats
 
