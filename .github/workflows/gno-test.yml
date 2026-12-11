@@ -1,0 +1,16 @@
+name: gno tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gnolang/gno
+          path: gnosrc
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: cd gnosrc/gnovm && go install ./cmd/gno
+      - run: GNOROOT=$GITHUB_WORKSPACE/gnosrc bash ./gno/test.sh -v
