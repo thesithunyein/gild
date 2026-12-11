@@ -519,7 +519,7 @@ func TestJSONViews(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(poster))
 	Approve(cross(cur), id)
 	pj := ProfileJSON(doer)
-	uassert.True(t, strings.HasPrefix(pj, `{"address":"`+doer.String()+`","completed":1,"earned":5000000,"posted":0,"spent":0,"recent":[{"taskId":"`), pj)
+	uassert.True(t, strings.HasPrefix(pj, `{"address":"`+doer.String()+`","completed":1,"earned":5000000,"verified":1,"disputesRaised":0,"disputesReceived":0,"disputesDecided":0,"posted":0,"spent":0,"recent":[{"taskId":"`), pj)
 }
 
 func TestPageLimits(cur realm, t *testing.T) {
