@@ -217,5 +217,5 @@ func TestRender(cur realm, t *testing.T) {
 }
 
 func TestJSONStr(t *testing.T) {
-	uassert.Equal(t, `"a\"b<c>"`, jsonStr(`a"b<c>`))
+	uassert.Equal(t, `"a\"b\u003cc\u003e"`, jsonStr(`a"b<c>`))
 }
