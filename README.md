@@ -342,7 +342,7 @@ upload in import order. To point the web app at your deployment, change
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Board realm (disputes) | [`gno.land/r/g1jw2…vpe6/gild/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | ⏳ Deploying |
+| Board realm (disputes) | [`gno.land/r/g1jw2…vpe6/gild/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | ✅ Live on Onyx |
 | Board realm | [`gno.land/r/g1jw2…vpe6/gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) | ✅ Live on Onyx |
 | First board | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
