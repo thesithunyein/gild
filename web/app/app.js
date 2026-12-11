@@ -721,7 +721,7 @@ function postView(params = new URLSearchParams()) {
         <ol class="steps">
           <li><b>Reward locked.</b> It moves into the contract, not to Gild.</li>
           <li><b>One doer takes it.</b> Nobody else can work on it then.</li>
-          <li><b>Work arrives.</b> Approve it, or ask for changes once.</li>
+          <li><b>Work arrives.</b> Approve it, ask for changes once, or dispute it.</li>
           <li><b>Paid.</b> On approval, or after 7 days of silence.</li>
         </ol>
       </div>
@@ -730,6 +730,7 @@ function postView(params = new URLSearchParams()) {
         <ul class="ticks">
           <li>Cancel any time before someone takes it</li>
           <li>Refund if no work arrives by the deadline</li>
+          <li>Dispute bad work: your arbiter decides, or it splits 50/50</li>
           <li>No Gild fee. Only a small network fee</li>
         </ul>
       </div>
