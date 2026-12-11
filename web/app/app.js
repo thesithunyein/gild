@@ -7,6 +7,7 @@ const RPC = "https://rpc.onyx.testnets.gno.land:443";
 const OWNER = "g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
 const REALM = `gno.land/r/${OWNER}/gild/v0`; // the first board
 const BOARD1 = `gno.land/r/${OWNER}/gild/v1`; // gated tasks and direct offers
+const BOARD2 = `gno.land/r/${OWNER}/gild/v2`; // disputes, arbiters, verified record
 const GNOWEB_ROOT = `https://onyx.testnets.gno.land/r/${OWNER}`;
 const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
 const PROFILES_V1 = `gno.land/r/${OWNER}/builders/v1`;
@@ -17,7 +18,7 @@ const UGNOT = 1_000_000;
 const MIN_REWARD = 1; // GNOT
 const PAGE = 20;
 const CATEGORIES = ["code", "docs", "design", "testing", "translation", "other"];
-const STATUS = { open: "Open", taken: "In progress", in_review: "In review", paid: "Paid", refunded: "Refunded" };
+const STATUS = { open: "Open", taken: "In progress", in_review: "In review", paid: "Paid", refunded: "Refunded", disputed: "Disputed", split: "Split" };
 const ADDR_RE = /^g1[02-9ac-hj-np-z]{38}$/;
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -72,23 +73,26 @@ async function balanceOf(addr) {
 
 // Which newer realms are live. New realms wait for a package approver on
 // Onyx, so the app keeps working on the older ones until then.
-const live = { board1: false, dir2: false };
+const live = { board1: false, board2: false, dir2: false };
 let detected = null;
 function detect() {
   return (detected ||= (async () => {
     const ok = (p) => p.then(() => true, () => false);
-    [live.board1, live.dir2] = await Promise.all([ok(qjson("StatsJSON()", BOARD1)), ok(qjson("BuildersJSON(0, 1)", PROFILES_V2))]);
+    [live.board1, live.board2, live.dir2] = await Promise.all([ok(qjson("StatsJSON()", BOARD1)), ok(qjson("StatsJSON()", BOARD2)), ok(qjson("BuildersJSON(0, 1)", PROFILES_V2))]);
     if (live.dir2) PROFILES = PROFILES_V2;
   })());
 }
 
-// Tasks live on two boards: v0 (the first) and v1. Each task is tagged with
-// its board so links and actions go to the right realm.
-const pkgOf = (b) => (b === "v1" ? BOARD1 : REALM);
-const tag = (b) => (t) => t && Object.assign(t, { b, minDone: t.minDone || 0, invite: t.invite || "" });
-async function boards() { await detect(); return live.board1 ? ["v1", "v0"] : ["v0"]; }
-async function eachBoard(fn) {
-  const pages = await Promise.all((await boards()).map(async (b) => { const p = await fn(b); p.items.forEach(tag(b)); return p; }));
+// Tasks live on up to three boards: v0 (the first), v1 and v2. Each task is
+// tagged with its board so links and actions go to the right realm. New tasks
+// go to the newest live board.
+const pkgOf = (b) => (b === "v2" ? BOARD2 : b === "v1" ? BOARD1 : REALM);
+const tag = (b) => (t) => t && Object.assign(t, { b, minDone: t.minDone || 0, invite: t.invite || "", arbiter: t.arbiter || "" });
+async function boards() { await detect(); return [live.board2 && "v2", live.board1 && "v1", "v0"].filter(Boolean); }
+const newest = () => (live.board2 ? "v2" : live.board1 ? "v1" : "v0");
+async function eachBoard(fn) { return eachBoard2(await boards(), fn); }
+async function eachBoard2(bs, fn) {
+  const pages = await Promise.all(bs.map(async (b) => { const p = await fn(b); p.items.forEach(tag(b)); return p; }));
   return { total: pages.reduce((n, p) => n + p.total, 0), items: pages.flatMap((p) => p.items).sort((x, y) => y.createdAt - x.createdAt) };
 }
 
@@ -102,15 +106,19 @@ const api = {
   posted: (a) => eachBoard((b) => qjson(`PosterTasksJSON("${addr(a)}", 0, 50)`, pkgOf(b))),
   doing: (a) => eachBoard((b) => qjson(`DoerTasksJSON("${addr(a)}", 0, 50)`, pkgOf(b))),
   invites: async (a) => {
-    if (!(await boards()).includes("v1")) return { total: 0, items: [] };
-    const p = await qjson(`InvitesJSON("${addr(a)}", 0, 50)`, BOARD1);
-    p.items.forEach(tag("v1"));
-    return p;
+    const bs = (await boards()).filter((b) => b !== "v0");
+    if (!bs.length) return { total: 0, items: [] };
+    return eachBoard2(bs, (b) => qjson(`InvitesJSON("${addr(a)}", 0, 50)`, pkgOf(b)));
   },
-  // completed and earned come from the newest board, which counts both.
+  arbitrating: async (a) => {
+    if (!(await boards()).includes("v2")) return { total: 0, items: [] };
+    return eachBoard2(["v2"], (b) => qjson(`ArbiterTasksJSON("${addr(a)}", 0, 50)`, pkgOf(b)));
+  },
+  // completed and earned come from the newest board, which counts every board.
+  // verified and disputes exist only on v2.
   profile: async (a) => {
     const ps = await Promise.all((await boards()).map((b) => qjson(`ProfileJSON("${addr(a)}")`, pkgOf(b))));
-    return { ...ps[0], posted: ps.reduce((n, p) => n + p.posted, 0), spent: ps.reduce((n, p) => n + p.spent, 0) };
+    return { verified: 0, disputesRaised: 0, disputesReceived: 0, ...ps[0], posted: ps.reduce((n, p) => n + p.posted, 0), spent: ps.reduce((n, p) => n + p.spent, 0) };
   },
   builders: (offset = 0) => qjson(`BuildersJSON(${int(offset)}, 50)`, BUILDERS),
 };
@@ -340,10 +348,13 @@ function failBox(e) {
 
 // ---------- views ----------
 
-function taskHref(t) { return t.b === "v1" ? `#/t/${t.id}` : `#/task/${t.id}`; }
+function taskHref(t) { return t.b === "v2" ? `#/t2/${t.id}` : t.b === "v1" ? `#/t/${t.id}` : `#/task/${t.id}`; }
+// On v2 a gate counts distinct verified posters; on v1 it counts paid tasks.
+const gateUnit = (t, n) => (t.b === "v2" ? `verified poster${n > 1 ? "s" : ""}` : `paid task${n > 1 ? "s" : ""}`);
+const gateHave = (t, rec) => (t.b === "v2" ? rec?.verified ?? 0 : rec?.completed ?? 0);
 function gateText(t) {
   if (t.invite) return t.invite === wallet.address ? "Offered to you" : "Direct offer";
-  return t.minDone ? `${t.minDone}+ paid task${t.minDone > 1 ? "s" : ""}` : "";
+  return t.minDone ? `${t.minDone}+ ${gateUnit(t, t.minDone)}` : "";
 }
 function gate(t) { const g = gateText(t); return g ? `<span class="gate">${esc(g)}</span>` : ""; }
 
@@ -433,13 +444,15 @@ async function taskView(id, board = "v0") {
   const me = wallet.address;
   const isPoster = me && me === t.poster;
   const isDoer = me && me === t.doer;
+  const isArbiter = me && t.arbiter && me === t.arbiter;
   const past = t.deadline <= now();
 
   const steps = [
     ["Posted and locked", t.createdAt],
     ["Taken", t.takenAt],
     ["Work sent", t.submittedAt],
-    [t.status === "refunded" ? "Refunded" : "Paid", t.closedAt],
+    ...(t.disputedAt ? [["Disputed", t.disputedAt]] : []),
+    [t.status === "refunded" ? "Refunded" : t.status === "split" ? "Split" : "Paid", t.closedAt],
   ];
   const timeline = steps.map(([l, ts]) => `<li class="${ts ? "" : "off"}"><i></i><div>${l}${ts ? ` <span class="quiet">· ${esc(date(ts))}</span>` : ""}</div></li>`).join("");
 
@@ -453,6 +466,7 @@ async function taskView(id, board = "v0") {
         ${t.done ? `<div class="block"><h4>Done means</h4><p class="prose">${esc(t.done)}</p></div>` : ""}
         ${t.workUrl ? `<div class="block"><h4>Work</h4><p class="prose"><a href="${esc(t.workUrl)}" target="_blank" rel="noopener nofollow ugc">${esc(t.workUrl)}</a></p></div>` : ""}
         ${t.changesNote ? `<div class="block"><h4>Changes asked</h4><p class="prose">${esc(t.changesNote)}</p></div>` : ""}
+        ${t.disputeReason ? `<div class="block"><h4>Dispute</h4><p class="prose">${esc(t.disputeReason)}</p></div>` : ""}
         <div class="block"><h4>Progress</h4><ul class="timeline">${timeline}</ul></div>
       </article>
       <aside class="panel">
@@ -461,7 +475,9 @@ async function taskView(id, board = "v0") {
           <li><span>Status</span><span>${pill(t.status)}</span></li>
           <li><span>Poster</span><span>${who(t.poster)}</span></li>
           <li><span>Doer</span><span>${who(t.doer)}</span></li>
-          <li><span>Who can take it</span><span>${t.invite ? `Only ${who(t.invite)}` : t.minDone ? `${t.minDone}+ paid tasks` : "Anyone"}</span></li>
+          <li><span>Who can take it</span><span>${t.invite ? `Only ${who(t.invite)}` : t.minDone ? `${t.minDone}+ ${gateUnit(t, t.minDone)}` : "Anyone"}</span></li>
+          ${t.b === "v2" ? `<li><span>Arbiter</span><span>${t.arbiter ? who(t.arbiter) : "None · 50/50 on dispute"}</span></li>` : ""}
+          ${t.settleableAt ? `<li><span>Arbiter decides by</span><span>${esc(date(t.settleableAt))}</span></li>` : ""}
           <li><span>Deadline</span><span title="${esc(date(t.deadline))}">${esc(date(t.deadline))}</span></li>
           ${t.claimableAt ? `<li><span>Auto-pay from</span><span>${esc(date(t.claimableAt))}</span></li>` : ""}
         </ul>
@@ -475,7 +491,7 @@ async function taskView(id, board = "v0") {
   const btn = (fn, label, cls = "") => `<button class="btn ${cls}" data-fn="${fn}">${label}</button>`;
   let html = "";
 
-  if (!me && (t.status === "open" || t.status === "taken" || t.status === "in_review")) {
+  if (!me && (t.status === "open" || t.status === "taken" || t.status === "in_review" || t.status === "disputed")) {
     html = `${btn("connect", "Connect wallet")}<p class="note">Connect Adena to take this task or act on it.</p>`;
   } else if (t.status === "open") {
     if (isPoster) {
@@ -484,11 +500,14 @@ async function taskView(id, board = "v0") {
       html = `<p class="callout">The deadline has passed. This task can no longer be taken.</p>`;
     } else if (t.invite && t.invite !== me) {
       html = `<p class="callout">This task was offered directly to ${who(t.invite)}. Only they can take it.</p>`;
-    } else if (t.minDone > 0 && (myRec?.completed ?? 0) < t.minDone) {
-      const n = myRec?.completed ?? 0;
-      html = `<p class="callout warn">This task is for builders with ${t.minDone} paid Gild task${t.minDone > 1 ? "s" : ""}. You have ${n}. The contract checks this, so it cannot be skipped.</p><a class="btn ghost" href="#/">Find open tasks</a>`;
+    } else if (isArbiter) {
+      html = `<p class="callout">You are the arbiter of this task, so you cannot take it. If the poster disputes the work, you decide the split.</p>`;
+    } else if (t.minDone > 0 && gateHave(t, myRec) < t.minDone) {
+      const n = gateHave(t, myRec);
+      html = `<p class="callout warn">This task is for builders with ${t.minDone} ${gateUnit(t, t.minDone)} on Gild. You have ${n}. The contract checks this, so it cannot be skipped.</p><a class="btn ghost" href="#/">Find open tasks</a>`;
     } else {
-      const why = t.invite ? `<p class="callout ok">The poster offered this task to you directly.</p>` : t.minDone ? `<p class="callout ok">Your record qualifies: ${myRec.completed} paid task${myRec.completed === 1 ? "" : "s"}.</p>` : "";
+      const n = gateHave(t, myRec);
+      const why = t.invite ? `<p class="callout ok">The poster offered this task to you directly.</p>` : t.minDone ? `<p class="callout ok">Your record qualifies: ${n} ${gateUnit(t, n)}.</p>` : "";
       html = `${why}${btn("Take", "Take this task", "gold")}<p class="note">Only you can work on it once you take it. Send your work before ${esc(date(t.deadline))}.</p>`;
     }
   } else if (t.status === "taken") {
@@ -513,7 +532,8 @@ async function taskView(id, board = "v0") {
         ${btn("Approve", "Approve and pay", "gold")}
         ${t.changesAsked ? `<p class="note">You already asked for changes once.</p>` : `
         <div class="field" style="margin-top:8px"><label for="note">Ask for changes (once)</label><textarea class="textarea" id="note" maxlength="1000" placeholder="What needs to change?" style="min-height:90px"></textarea><span class="err" id="noteerr"></span></div>
-        ${btn("RequestChanges", "Ask for changes", "ghost")}`}`;
+        ${btn("RequestChanges", "Ask for changes", "ghost")}`}
+        ${disputeBox(t)}`;
     } else if (isDoer) {
       html = now() >= t.claimableAt
         ? `<p class="callout ok">The poster did not answer in 7 days. You can claim the reward now.</p>${btn("ClaimAfterSilence", "Claim reward", "gold")}`
@@ -521,12 +541,33 @@ async function taskView(id, board = "v0") {
     } else {
       html = `<p class="callout">Work was sent and is in review.</p>`;
     }
+  } else if (t.status === "disputed") {
+    const stale = now() >= t.settleableAt;
+    if (isArbiter) {
+      html = `
+        <p class="callout warn">The poster disputed the work. Read the task, the work and the reason, then choose the doer's share.</p>
+        <div class="field"><label for="share">Doer's share: <b id="sharev">50</b>%</label><input id="share" type="range" min="0" max="100" step="5" value="50" style="width:100%"><span class="hint">100% pays the doer in full and counts on their record. 0% refunds the poster.</span></div>
+        ${btn("Resolve", "Decide and pay out", "gold")}
+        <p class="note">If you have not decided by ${esc(date(t.settleableAt))}, either side can split it 50/50.</p>`;
+    } else if (isPoster || isDoer) {
+      html = stale
+        ? `<p class="callout warn">The arbiter did not decide within 14 days. Either side can now split the reward 50/50.</p>${btn("SettleStale", "Split 50/50", "ghost")}`
+        : `<p class="callout">Disputed. ${who(t.arbiter)} decides the split. If they have not decided by ${esc(date(t.settleableAt))}, either side can split it 50/50.</p>`;
+    } else {
+      html = `<p class="callout">The work is disputed and waiting for the arbiter.</p>`;
+    }
+  } else if (t.status === "split") {
+    html = `<p class="callout">Dispute settled: ${t.doerShare}% to ${who(t.doer)}, ${100 - t.doerShare}% back to ${who(t.poster)} (${esc(closedText(t.paidBy))}).</p>`;
   } else if (t.status === "paid") {
-    html = `<p class="callout ok">Paid to ${who(t.doer)} by ${t.paidBy === "silence" ? "auto-pay after 7 days" : "approval"}.</p>`;
+    html = `<p class="callout ok">Paid to ${who(t.doer)} by ${esc(closedText(t.paidBy))}.</p>`;
   } else if (t.status === "refunded") {
-    html = `<p class="callout">Cancelled. The reward went back to the poster.</p>`;
+    html = t.paidBy === "arbiter"
+      ? `<p class="callout">The arbiter refunded the full reward to the poster.</p>`
+      : `<p class="callout">Cancelled. The reward went back to the poster.</p>`;
   }
   act.innerHTML = html;
+  const share = $("#share");
+  if (share) share.oninput = () => ($("#sharev").textContent = share.value);
 
   act.querySelectorAll("button[data-fn]").forEach((b) => {
     b.onclick = async () => {
@@ -549,6 +590,24 @@ async function taskView(id, board = "v0") {
         }
         args.push(note);
       }
+      if (fn === "Dispute") {
+        const reason = $("#reason").value.trim();
+        if (!reason) {
+          $("#reasonerr").textContent = "Say what is wrong with the work.";
+          return;
+        }
+        const msg = t.arbiter
+          ? "Dispute this work? The arbiter will decide how the reward is split. The dispute shows on both profiles."
+          : "Dispute this work? With no arbiter, the reward is split 50/50 right away. The dispute shows on both profiles.";
+        if (!confirm(msg)) return;
+        args.push(reason);
+      }
+      if (fn === "Resolve") {
+        const v = Number($("#share").value);
+        if (!confirm(`Give the doer ${v}% and the poster ${100 - v}%? This cannot be undone.`)) return;
+        args.push(v);
+      }
+      if (fn === "SettleStale" && !confirm("Split the reward 50/50?")) return;
       if (fn === "Cancel" && !confirm("Cancel this task and get the reward back?")) return;
       if (fn === "Release" && !confirm("Give this task back? Someone else can then take it.")) return;
       const changed = (n) => n && (n.status !== t.status || n.changesAsked !== t.changesAsked || n.workUrl !== t.workUrl);
@@ -565,6 +624,26 @@ async function taskView(id, board = "v0") {
   });
 }
 
+// disputeBox is the poster's dispute form on a v2 task in review.
+function disputeBox(t) {
+  if (t.b !== "v2") return "";
+  if (!t.arbiter && !t.changesAsked) return `<p class="note" style="margin-top:12px">Not what you asked for? With no arbiter, ask for changes first. If the next version is still wrong, you can dispute it for a 50/50 split.</p>`;
+  const what = t.arbiter ? `${who(t.arbiter)} will decide how to split the reward.` : "With no arbiter, the reward is split 50/50 right away.";
+  return `
+    <div class="field" style="margin-top:14px"><label for="reason">Dispute the work</label><textarea class="textarea" id="reason" maxlength="1000" placeholder="What is wrong with it?" style="min-height:80px"></textarea><span class="hint">${what} It shows on both profiles.</span><span class="err" id="reasonerr"></span></div>
+    <button class="btn danger" data-fn="Dispute">Dispute</button>`;
+}
+
+function closedText(by) {
+  return {
+    approval: "approval",
+    silence: "auto-pay after 7 days",
+    arbiter: "the arbiter's decision",
+    no_arbiter: "a dispute with no arbiter",
+    arbiter_timeout: "a 50/50 split after the arbiter's 14 days",
+  }[by] || by || "approval";
+}
+
 function doneText(fn) {
   return {
     Take: "You took the task. Do the work and send the link.",
@@ -573,6 +652,9 @@ function doneText(fn) {
     Approve: "Approved. The reward was paid.",
     RequestChanges: "Changes asked. The doer can send new work.",
     ClaimAfterSilence: "Reward claimed.",
+    Dispute: "Disputed.",
+    Resolve: "Decided. The reward was paid out.",
+    SettleStale: "Split 50/50.",
     Cancel: "Cancelled. The reward is back in your wallet.",
   }[fn] || "Done.";
 }
@@ -616,6 +698,12 @@ function postView(params = new URLSearchParams()) {
         <span class="hint" id="who-hint"></span>
         <span class="err" id="inverr"></span>
       </div>
+      <div class="field" id="arbf" hidden>
+        <label for="arbiter">Arbiter (optional)</label>
+        <input class="input mono" id="arbiter" maxlength="40" placeholder="g1… address of someone both sides trust" autocomplete="off" value="${esc(draft.arbiter || "")}">
+        <span class="hint">If you dispute the work, the arbiter decides the split. Leave it empty and a dispute splits 50/50 after one round of changes.</span>
+        <span class="err" id="arberr"></span>
+      </div>
       <div class="summary"><div><b id="sum">—</b><div class="note">Locked now. Refund if nobody takes it.</div></div><button class="btn gold" id="go" type="submit">Lock reward and post</button></div>
       <span class="err" id="ferr"></span>
     </form>
@@ -655,6 +743,7 @@ function postView(params = new URLSearchParams()) {
     who: whoMode,
     minDone: Number($("#mindone").value),
     invite: $("#invite").value.trim(),
+    arbiter: $("#arbiter").value.trim(),
     title: $("#title").value.trim(),
     details: $("#details").value.trim(),
     done: $("#done").value.trim(),
@@ -671,13 +760,15 @@ function postView(params = new URLSearchParams()) {
     $("#pv-cat").textContent = v.category;
     $("#pv-due").textContent = `Due in ${v.days} day${v.days > 1 ? "s" : ""}`;
     $("#pv-amt").innerHTML = `${r > 0 ? gnot(Math.round(r * UGNOT)) : "0"}<small>GNOT</small>`;
-    $("#pv-gate").innerHTML = live.board1 ? gate({ minDone: v.who === "exp" ? v.minDone : 0, invite: v.who === "one" ? v.invite || "x" : "" }) : "";
+    $("#pv-gate").innerHTML = live.board1 || live.board2 ? gate({ b: newest(), minDone: v.who === "exp" ? v.minDone : 0, invite: v.who === "one" ? v.invite || "x" : "" }) : "";
     $("#who").querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.w === v.who));
     $("#who-exp").hidden = v.who !== "exp";
     $("#who-one").hidden = v.who !== "one";
     $("#who-hint").textContent = {
       any: "Anyone with a wallet can take it.",
-      exp: `Only people who already finished ${v.minDone} paid task${v.minDone > 1 ? "s" : ""} on Gild. The contract checks their record.`,
+      exp: live.board2
+        ? `Only people paid by at least ${v.minDone} different poster${v.minDone > 1 ? "s" : ""} on Gild (5 GNOT or more each). The contract checks their record.`
+        : `Only people who already finished ${v.minDone} paid task${v.minDone > 1 ? "s" : ""} on Gild. The contract checks their record.`,
       one: "Only this address can take it. They see it under Offers on their profile.",
     }[v.who];
     sessionStorage.setItem("gild.draft", JSON.stringify(v));
@@ -703,7 +794,9 @@ function postView(params = new URLSearchParams()) {
   };
   $("#invite").addEventListener("input", invitePreview);
   detect().then(() => {
-    $("#whof").hidden = !live.board1;
+    $("#whof").hidden = !(live.board1 || live.board2);
+    $("#arbf").hidden = !live.board2;
+    if (live.board2) $("#mindone").querySelectorAll("option").forEach((o) => (o.textContent = `Paid by at least ${o.value} different poster${o.value > 1 ? "s" : ""}`));
     sync();
     invitePreview();
   });
@@ -725,13 +818,19 @@ function postView(params = new URLSearchParams()) {
     if (v.title.length < 3) return (err.textContent = "The title needs at least 3 characters.");
     if (!Number.isSafeInteger(ugnot) || ugnot < MIN_REWARD * UGNOT) return (err.textContent = `The reward must be at least ${MIN_REWARD} GNOT.`);
     if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v.title + v.details + v.done)) return (err.textContent = "Remove hidden control characters from the text.");
-    const v1 = live.board1;
+    const board = newest();
+    const v1 = board !== "v0";
     const minDone = v1 && v.who === "exp" ? v.minDone : 0;
     const invite = v1 && v.who === "one" ? v.invite : "";
+    const arbiter = board === "v2" ? v.arbiter : "";
     if (v1 && v.who === "one" && !ADDR_RE.test(invite)) { $("#inverr").textContent = "Enter a Gno.land address that starts with g1."; $("#invite").focus(); return; }
     $("#inverr").textContent = "";
+    if (arbiter && !ADDR_RE.test(arbiter)) { $("#arberr").textContent = "Enter a Gno.land address that starts with g1, or leave it empty."; $("#arbiter").focus(); return; }
+    if (arbiter && arbiter === invite) { $("#arberr").textContent = "The arbiter cannot be the person you offer the task to."; return; }
+    $("#arberr").textContent = "";
     if (!wallet.address && !(await connect())) return;
     if (invite && invite === wallet.address) { $("#inverr").textContent = "You cannot offer a task to yourself."; return; }
+    if (arbiter && arbiter === wallet.address) { $("#arberr").textContent = "You cannot be the arbiter of your own task."; return; }
     if (wallet.balance != null && wallet.balance < ugnot + UGNOT) {
       err.innerHTML = `You need ${gnot(ugnot)} GNOT plus a little for the network fee. <a href="${FAUCET}" target="_blank" rel="noopener">Get test GNOT</a>.`;
       return;
@@ -740,8 +839,10 @@ function postView(params = new URLSearchParams()) {
     const go = $("#go");
     busy(go, true);
     const before = await api.posted(wallet.address).catch(() => ({ total: 0, items: [] }));
-    const args = v1 ? [v.title, v.details, v.done, v.category, deadline, minDone, invite] : [v.title, v.details, v.done, v.category, deadline];
-    const ok = await call("Post", args, ugnot, async () => (await api.posted(wallet.address)).total > before.total, v1 ? BOARD1 : REALM);
+    const args = board === "v2" ? [v.title, v.details, v.done, v.category, deadline, minDone, invite, arbiter]
+      : v1 ? [v.title, v.details, v.done, v.category, deadline, minDone, invite]
+      : [v.title, v.details, v.done, v.category, deadline];
+    const ok = await call("Post", args, ugnot, async () => (await api.posted(wallet.address)).total > before.total, pkgOf(board));
     busy(go, false);
     if (!ok) return;
     sessionStorage.removeItem("gild.draft");
@@ -869,12 +970,13 @@ async function profileView(a) {
   const mine = a === wallet.address;
   view.innerHTML = `<a class="back" href="#/builders">← Builders</a><div class="skel" style="height:220px"></div><div class="skel" style="height:96px;margin-top:16px"></div>`;
   try {
-    const [rec, bp, posted, doing, offers] = await Promise.all([api.profile(a), people.one(a), api.posted(a), api.doing(a), mine ? api.invites(a) : null]);
+    const [rec, bp, posted, doing, offers, arb] = await Promise.all([api.profile(a), people.one(a), api.posted(a), api.doing(a), mine ? api.invites(a) : null, mine ? api.arbitrating(a).catch(() => null) : null]);
     const openOffers = offers ? offers.items.filter((t) => t.status === "open" && t.deadline > now()) : [];
+    const toDecide = arb ? arb.items.filter((t) => t.status === "disputed") : [];
     const section = (title, page, empty) => `<section><h2>${title} <span class="quiet" style="font-weight:500">${page.total}</span></h2><div class="list">${page.items.length ? page.items.map(card).join("") : `<div class="empty" style="padding:32px"><p style="margin:0">${empty}</p></div>`}</div></section>`;
     const actions = mine
       ? `<a class="btn gold" href="#/edit">${ICON.edit}${!bp || bp.legacy ? "Create profile" : bp.old ? "Move profile" : "Edit profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button>`
-      : `<button class="btn ghost" id="shr">${ICON.share}Share</button>${live.board1 ? `<a class="btn gold" href="#/post?to=${esc(a)}">Hire${bp?.name ? ` ${esc(bp.name.split(" ")[0])}` : ""}</a>` : `<a class="btn" href="#/post">Post a task</a>`}`;
+      : `<button class="btn ghost" id="shr">${ICON.share}Share</button>${live.board1 || live.board2 ? `<a class="btn gold" href="#/post?to=${esc(a)}">Hire${bp?.name ? ` ${esc(bp.name.split(" ")[0])}` : ""}</a>` : `<a class="btn" href="#/post">Post a task</a>`}`;
     const nudge = mine && bp?.old
       ? `<div class="callout" style="margin-bottom:28px">Builders moved to a new version that counts work from both Gild boards. <a href="#/edit"><b>Move your profile</b></a>. It takes one transaction and keeps everything you wrote.</div>`
       : mine && (!bp || bp.legacy)
@@ -905,13 +1007,16 @@ async function profileView(a) {
         <div class="stat"><b>${gnot(rec.earned)}</b><span>GNOT earned</span></div>
         <div class="stat"><b>${rec.posted}</b><span>Tasks paid out</span></div>
         <div class="stat"><b>${gnot(rec.spent)}</b><span>GNOT paid</span></div>
+        ${live.board2 ? `<div class="stat"><b>${rec.verified}</b><span>Verified posters</span></div>
+        <div class="stat"><b>${rec.disputesRaised} / ${rec.disputesReceived}</b><span>Disputes raised / received</span></div>` : ""}
       </div>
+      ${toDecide.length ? `<section style="margin-bottom:40px"><h2>Disputes for you to decide <span class="quiet" style="font-weight:500">${toDecide.length}</span></h2><p class="note" style="margin:-8px 0 16px">You are the arbiter on these tasks. Open one to choose the split.</p><div class="list">${toDecide.map(card).join("")}</div></section>` : ""}
       ${openOffers.length ? `<section style="margin-bottom:40px"><h2>Offers for you <span class="quiet" style="font-weight:500">${openOffers.length}</span></h2><p class="note" style="margin:-8px 0 16px">Posters offered these tasks to you directly. Only you can take them.</p><div class="list">${openOffers.map(card).join("")}</div></section>` : ""}
       <div class="cols">
         ${section(mine ? "Tasks you took" : "Tasks taken", doing, mine ? `None yet. <a href="#/">Find work</a>.` : "None yet.")}
         ${section(mine ? "Tasks you posted" : "Tasks posted", posted, mine ? `None yet. <a href="#/post">Post a task</a>.` : "None yet.")}
       </div>
-      <p class="note" style="margin-top:40px">Tasks and earnings come straight from the Gild contract. Nobody can edit them, including the builder. Other Gno.land apps can read them with <span class="mono">Completed(addr)</span> and <span class="mono">HasCompleted(addr, n)</span>.</p>`;
+      <p class="note" style="margin-top:40px">Tasks and earnings come straight from the Gild contract. Nobody can edit them, including the builder. Other Gno.land apps can read them with <span class="mono">Completed(addr)</span>, or gate on work that is costly to fake with <span class="mono">HasVerified(addr, n)</span>.</p>`;
     if (bp?.name) document.title = `Gild — ${bp.name}`;
     $("#shr").onclick = () => share(a);
     $("#cpy").onclick = async () => { try { await navigator.clipboard.writeText(a); toast("Address copied."); } catch {} };
@@ -1268,12 +1373,12 @@ function route() {
   const [h, q] = location.hash.replace(/^#\/?/, "").split("?");
   const params = new URLSearchParams(q || "");
   const [page, arg] = h.split("/");
-  const navKey = page === "edit" ? "builders" : page === "u" ? (arg === wallet.address ? "me" : "builders") : page === "t" || page === "task" ? "board" : page || "board";
+  const navKey = page === "edit" ? "builders" : page === "u" ? (arg === wallet.address ? "me" : "builders") : page === "t" || page === "t2" || page === "task" ? "board" : page || "board";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === navKey));
   window.scrollTo(0, 0);
-  if ((page === "task" || page === "t") && /^\d{1,15}$/.test(arg || "")) {
+  if ((page === "task" || page === "t" || page === "t2") && /^\d{1,15}$/.test(arg || "")) {
     document.title = `Gild — Task #${arg}`;
-    return taskView(arg, page === "t" ? "v1" : "v0");
+    return taskView(arg, page === "t2" ? "v2" : page === "t" ? "v1" : "v0");
   }
   if (page === "post") { document.title = "Gild — Post a task"; return postView(params); }
   if (page === "practice") { document.title = "Gild — Practice"; return practiceView(); }
@@ -1287,7 +1392,7 @@ function route() {
 
 async function init() {
   $("#realm-link").href = `${GNOWEB_ROOT}/gild/v0`;
-  detect().then(() => { if (live.board1) $("#realm-link").href = `${GNOWEB_ROOT}/gild/v1`; });
+  detect().then(() => { if (live.board1 || live.board2) $("#realm-link").href = `${GNOWEB_ROOT}/gild/${newest()}`; });
   $("#wallet").onclick = async () => {
     if (wallet.address) location.hash = "#/me";
     else await connect();

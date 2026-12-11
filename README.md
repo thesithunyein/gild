@@ -8,11 +8,12 @@
 ### Post work. Pay on proof.
 
 A paid task board on Gno.land. The reward is locked before work starts,<br>
-paid on approval, and paid automatically if the poster goes silent.
+paid on approval, paid automatically if the poster goes silent,<br>
+and split fairly if the work is disputed.
 
 [![Gno.land](https://img.shields.io/badge/Gno.land-Onyx_testnet-B8913A?style=flat-square)](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1)
 [![Gno](https://img.shields.io/badge/gno-0.9-0B0B0C?style=flat-square)](https://docs.gno.land)
-[![Tests](https://img.shields.io/badge/tests-74_passing-1F7A4D?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-119_passing-1F7A4D?style=flat-square)](#testing)
 [![Wallet](https://img.shields.io/badge/wallet-Adena-6B6B70?style=flat-square)](https://adena.app)
 [![Fee](https://img.shields.io/badge/platform_fee-0%25-1F7A4D?style=flat-square)](#why-gild)
 [![License](https://img.shields.io/badge/license-MIT-0B0B0C?style=flat-square)](LICENSE)
@@ -60,12 +61,12 @@ Gild is an entry in the [Gnome Tavern Hackathon](https://dorahacks.io/hackathon/
 | --- | --- |
 | Live deployment on the Gno.land testnet | Board realm [`gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) and [`gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0), directory [`builders/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v2), package [`rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0), all on Onyx (`onyx-1`). Web app: [gild.bar](https://gild.bar/app) |
 | Public code repository | This repo: [github.com/thesithunyein/gild](https://github.com/thesithunyein/gild), MIT license |
-| A real Gno component | 4 realms and 1 package written in Gno: escrow, payouts, refunds, a work record, gated tasks, direct offers, builder profiles. Source in [`gno/`](gno), readable on gnoweb via `$source` |
+| A real Gno component | 5 realms and 1 package written in Gno: escrow, payouts, refunds, disputes with optional arbiters, a work record that is costly to fake, gated tasks, direct offers, builder profiles. Source in [`gno/`](gno), readable on gnoweb via `$source` |
 | README explaining what it does and how to use it | This file, plus contract docs in [`gno/README.md`](gno/README.md) and user docs at [gild.bar/docs](https://gild.bar/docs) |
 | Demo video | Linked on the DoraHacks page |
-| Short description | Post work, pay on proof: a task board on Gno.land where the reward is locked in a realm before work starts, paid when the poster approves, and paid automatically after 7 days of silence. Every payout builds a public work record other realms can use. |
+| Short description | Post work, pay on proof: a task board on Gno.land where the reward is locked in a realm before work starts, paid when the poster approves, paid automatically after 7 days of silence, and split by an arbiter (or 50/50) if the work is disputed. Every payout builds a public work record other realms can use. |
 | Name rule (no "Gno" prefix, no implied official link) | The project is called **Gild**. It is independent and not run or endorsed by Gno.land. |
-| Tests | 74 tests, passing on gno `master` and `chain/mainnet`. Run `./gno/test.sh` (see [Testing](#testing)) |
+| Tests | 119 tests, passing on gno `master` and `chain/mainnet`. Run `./gno/test.sh` (see [Testing](#testing)) |
 
 ## What is Gild
 
@@ -73,8 +74,11 @@ Gild is a task board where the money is real from the first minute.
 
 A **poster** describes a small job and locks the reward in a Gno realm. One
 **doer** takes it, does the work, and sends a link. The poster approves, and
-the realm pays the doer in the same transaction. Every payout is written to a
-public **work record** that other realms can read and trust.
+the realm pays the doer in the same transaction. If the work is not what was
+asked, the poster can **dispute** it: an **arbiter** named at posting decides
+the split, or with no arbiter the reward is split 50/50 after one round of
+changes. Every payout is written to a public **work record** that other realms
+can read.
 
 There is no company in the middle. Gild never holds the money, takes no fee,
 and cannot change the rules for a task once it is posted.
@@ -85,15 +89,21 @@ Plain facts you can check:
 
 - **Live on Onyx:** two board realms, two directory realms and one package. Every
   file is readable on gnoweb (`$source`), and every page renders there too.
-- **74 tests**, passing on gno `master` and on `chain/mainnet`, the release
+- **119 tests**, passing on gno `master` and on `chain/mainnet`, the release
   Onyx runs. They cover every money path and every guard.
 - **No admin key.** No owner function, no pause, no upgrade path, no fee.
   Locked rewards move only under the rules in the code.
 - **A real web app** that reads the chain and signs with Adena: post, take,
   send work, approve, claim, cancel, profiles, hiring. No backend.
-- **A work record other realms can import.** `HasCompleted(addr, n)` is one
-  call. Builders uses it to accept only people with paid work, and the board
-  itself uses it for experience-gated tasks.
+- **Disputes without a company in the middle.** A poster can name an arbiter
+  when posting. If the work is disputed, the arbiter picks the doer's share
+  (0–100%). With no arbiter, a dispute after one round of changes splits the
+  reward 50/50. An absent arbiter cannot lock the money: after 14 days either
+  side can split it. Every dispute shows on both public profiles.
+- **A work record other realms can import.** `HasVerified(addr, n)` is one
+  call. It counts distinct posters who paid at least 5 GNOT, and leaves out
+  pairs who paid each other, so one spare wallet is not enough to fake it.
+  The board uses it for experience-gated tasks.
 - **Try before you connect.** [Practice mode](https://gild.bar/app#/practice)
   plays a whole task, both sides, without a wallet.
 
@@ -117,9 +127,10 @@ amounts are too small for lawyers and too important to leave to luck.
 | --- | --- |
 | The poster never pays | The reward is locked **before** work starts. Once work is sent, the poster **cannot cancel**. If they stay silent for 7 days, the doer claims the reward. |
 | The doer never delivers | The poster gets a **full refund** if nobody takes the task, or if no work arrives by the deadline. |
+| The doer sends junk | The poster can **dispute** before the 7 days end. An **arbiter** named at posting decides the doer's share, 0–100%. With no arbiter, the poster asks for changes once first; a dispute on the next version splits the reward **50/50**, so neither side profits from bad faith. |
 | Endless revisions | The poster can ask for changes **once**. Then they approve, or the 7-day clock decides. |
 | Two people grab the same task | **One doer per task.** Taking it locks it to you. You can give it back if you change your mind. |
-| Fake reputation | Every payout adds to an **on-chain work record**. It cannot be bought, edited, or deleted. |
+| Fake reputation | Every payout adds to an **on-chain work record** that nobody can edit or delete. Gates use **Verified**: distinct posters who paid at least 5 GNOT, not counting pairs who paid each other. Faking it takes many funded wallets, not one. That raises the cost of fake history; it is not proof of identity. |
 | Platform fees | **0%.** You pay only the normal Gno.land network fee. |
 
 ## How it works
@@ -135,8 +146,14 @@ stateDiagram-v2
     InReview --> Taken: RequestChanges (once)
     InReview --> Paid: Approve
     InReview --> Paid: ClaimAfterSilence (7 days)
+    InReview --> Disputed: Dispute (arbiter named)
+    InReview --> Split: Dispute (no arbiter, after changes)
+    Disputed --> Paid: Resolve 100%
+    Disputed --> Refunded: Resolve 0%
+    Disputed --> Split: Resolve 1–99%, or SettleStale after 14 days
     Paid --> [*]
     Refunded --> [*]
+    Split --> [*]
 ```
 
 1. **Post.** The poster writes the task, what "done" means, a deadline, and a
@@ -147,6 +164,9 @@ stateDiagram-v2
    starts.
 4. **Get paid.** The poster approves and the realm pays the doer. If the poster
    stays silent for 7 days, the doer claims the reward.
+5. **Or dispute.** If the work is not what was asked, the poster disputes it
+   before the 7 days end. The arbiter decides the split, or with no arbiter
+   (and after one round of changes) the reward is split 50/50.
 
 A complete happy path, as it runs on chain:
 
@@ -158,7 +178,7 @@ sequenceDiagram
     participant G as gild realm
     participant R as rep (work records)
 
-    P->>G: Post(title, details, done, category, deadline, minDone, invite) + reward
+    P->>G: Post(title, details, done, category, deadline, minDone, invite, arbiter) + reward
     Note over G: Reward held by the realm
     D->>G: Take(id)
     D->>G: Submit(id, https://…)
@@ -182,7 +202,8 @@ flowchart LR
 
     subgraph Onyx["Gno.land · Onyx testnet"]
         G0["r/…/gild/v0<br/>first board"]
-        G["r/…/gild/v1<br/>board, escrow, payouts,<br/>gated tasks, direct offers"]
+        G["r/…/gild/v2<br/>board, escrow, payouts, disputes,<br/>gated tasks, direct offers"]
+        G1["r/…/gild/v1<br/>earlier board"]
         R["p/…/rep/v0<br/>work-record book"]
         B["r/…/builders/v2<br/>builder profiles gated by work"]
         GW["gnoweb pages"]
@@ -192,14 +213,16 @@ flowchart LR
     A -- "asks to sign" --> W
     W -- "MsgCall: Post, Take, Submit, Approve…" --> G
     G -- "writes records" --> R
-    G -- "reads past work" --> G0
-    B -- "HasCompleted, Completed, Earned" --> G
+    G -- "reads past work" --> G1
+    G1 -- "reads past work" --> G0
+    B -- "HasCompleted, Completed, Earned" --> G1
     G -- "Render" --> GW
     B -- "Render" --> GW
 ```
 
 - **The realm is the backend.** All state and all money live in the board
-  realms. New tasks go to `gild/v1`; tasks on `gild/v0` keep running there.
+  realms. New tasks go to `gild/v2`; tasks on `gild/v1` and `gild/v0` keep
+  running there.
   The web app is static HTML and JavaScript on Vercel.
 - **Reads** use public RPC queries (`vm/qeval`) against JSON functions such as
   `TasksJSON` and `ProfileJSON`. Every number on screen comes from the chain.
@@ -214,18 +237,30 @@ Each payout adds to a public record per address: tasks done, GNOT earned,
 tasks paid out as a poster, GNOT spent, and the latest jobs. It lives in a
 separate package, `rep/v0`, that holds no coins and can be reused.
 
-Any realm can trust it with one call:
+Any realm can use it with one call:
 
 ```go
-import "gno.land/r/<namespace>/gild/v1"
+import "gno.land/r/<namespace>/gild/v2"
 
-if gild.HasCompleted(caller, 3) {
-    // a trusted contributor: give them a role, a grant, or a vote
+if gild.HasVerified(caller, 3) {
+    // paid by 3 different posters: give them a role, a grant, or a vote
 }
 ```
 
-`gild/v1` counts work from both boards: it adds its own record to the one in
-`gild/v0`, so nobody loses their history and nothing is copied.
+Two counts, for two jobs:
+
+| Function | Counts | Use it for |
+| --- | --- | --- |
+| `Completed`, `HasCompleted` | every paid task on every board (v0, v1, v2) | showing history |
+| `Verified`, `HasVerified` | distinct posters who paid at least 5 GNOT on v2, leaving out pairs who paid each other | gating anything valuable |
+
+`Completed` is easy to inflate with a second wallet that posts and approves
+its own tasks. `Verified` makes that cost one funded wallet per point and
+ignores circular payments. It is a cost, not a proof of identity.
+
+The record also shows each address's **disputes**: raised as a poster,
+received as a doer, and decided as an arbiter. People who dispute a lot, or
+whose work is often disputed, are easy to spot before you work with them.
 
 **Gild Builders** ([`builders/v2`](gno/r/thesithunyein/builders/v2)) shows
 this in practice: a directory of builder profiles (name, headline, bio,
@@ -245,7 +280,7 @@ task. The contract enforces it in `Take`, so the app cannot be bypassed:
 | Who can take it | How | Checked by |
 | --- | --- | --- |
 | Anyone | default | nothing extra |
-| Proven builders | `minDone` = 1 to 100 paid Gild tasks | `HasCompleted(caller, minDone)` |
+| Proven builders | `minDone` = 1 to 100 verified posters (v2) | `HasVerified(caller, minDone)` |
 | One person | `invite` = their address | `caller == invite` |
 
 In the app, **Post a task** has a *Who can take it* choice, and every builder
@@ -265,7 +300,7 @@ from the [faucet](https://faucet.gno.land).
 | 1. Open the [app](https://gild.bar/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
 | 2. Click **Post a task**. Fill in the title, details and what "done" means. A live preview shows the card. | 2. Do the work. Paste a link that starts with `https://` and click **Send work**. |
 | 3. Pick a reward and a deadline, then **Lock reward and post**. | 3. Get paid on approval, or click **Claim reward** after 7 days of silence. |
-| 4. When work arrives: **Approve and pay**, or ask for changes once. | 4. See your record under **My work**. |
+| 4. When work arrives: **Approve and pay**, ask for changes once, or **Dispute** it. | 4. See your record under **My work**. |
 
 No wallet yet? [Practice mode](https://gild.bar/app#/practice)
 walks through one task from both sides and shows where the money is at every
@@ -274,7 +309,7 @@ step.
 ### Use it from the command line
 
 ```bash
-R=gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1
+R=gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2
 NET="-gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
 
 # Read the board
@@ -283,6 +318,10 @@ gnokey query vm/qeval -data "$R.TasksJSON(\"open\", 0, 20)" -remote https://rpc.
 # Take task 3 and send work
 gnokey maketx call -pkgpath $R -func Take   -args 3 $NET mykey
 gnokey maketx call -pkgpath $R -func Submit -args 3 -args "https://github.com/you/repo/pull/1" $NET mykey
+
+# Poster disputes task 3; the arbiter gives the doer 70%
+gnokey maketx call -pkgpath $R -func Dispute -args 3 -args "Tests do not pass" $NET posterkey
+gnokey maketx call -pkgpath $R -func Resolve -args 3 -args 70 $NET arbiterkey
 ```
 
 More examples, including `Post`, are in [`gno/README.md`](gno/README.md#use-it-from-the-command-line).
@@ -303,6 +342,7 @@ upload in import order. To point the web app at your deployment, change
 
 | Part | Path | Status |
 | --- | --- | --- |
+| Board realm (disputes) | [`gno.land/r/g1jw2…vpe6/gild/v2`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | ⏳ Deploying |
 | Board realm | [`gno.land/r/g1jw2…vpe6/gild/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1) | ✅ Live on Onyx |
 | First board | [`gno.land/r/g1jw2…vpe6/gild/v0`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0) | ✅ Live on Onyx |
 | Work records | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://onyx.testnets.gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on Onyx |
@@ -346,6 +386,13 @@ gild/
 │   │   ├── rep.gno               work-record book: Add, Profile, HasCompleted
 │   │   └── rep_test.gno
 │   └── r/thesithunyein/
+│       ├── gild/v2/
+│       │   ├── gild.gno          disputes, arbiters, verified record, all v1 rules
+│       │   ├── read.gno          JSON reads for apps
+│       │   ├── render.gno        gnoweb pages
+│       │   ├── text.gno          input checks and link validation
+│       │   ├── errors.gno        one message per failure
+│       │   └── gild_test.gno
 │       ├── gild/v1/
 │       │   ├── gild.gno          tasks, escrow, money rules, gates and offers
 │       │   ├── read.gno          JSON reads for apps
@@ -384,7 +431,7 @@ gild/
 
 ## Testing
 
-74 tests across the six parts. They cover every money path (approval,
+119 tests across the seven parts. They cover every money path (approval,
 auto-pay after silence, change requests, give-back, refunds) and each rule
 that blocks the wrong caller or the wrong time. They pass on both gno
 `master` and `chain/mainnet`, the release the Onyx testnet runs.
@@ -396,6 +443,7 @@ GNOROOT=/path/to/gno GNO=/path/to/gno ./gno/test.sh -v
 | Part | Tests | Covers |
 | --- | --- | --- |
 | `rep/v0` | 7 | adding records, totals, recent-jobs limit, invalid input |
+| `gild/v2` | 45 | everything in v1, plus disputes with and without an arbiter, Resolve at 0, 30 and 100%, stale arbiters, the review-window cutoff, verified counts (small rewards, repeat posters, reciprocal pairs) |
 | `gild/v1` | 32 | everything in v0, plus gated tasks, direct offers, bad gates and invites, the combined record, gnoweb pages |
 | `gild/v0` | 26 | every action, every guard, payouts, refunds, reads, rendering, escaping |
 | `builders/v0` | 3 | join needs paid work, posters cannot join, live stats, update, leave |
@@ -443,6 +491,8 @@ public issue for a vulnerability.
 - [x] Builders search, skill filter and sorting
 - [x] Experience-gated tasks and direct offers (Hire), enforced by the contract
 - [x] Practice mode: try a whole task without a wallet
+- [x] Disputes with optional arbiters, and a 50/50 fallback
+- [x] A verified work record that is costly to fake
 - [x] Light and dark mode
 - [ ] Search and category filters on the board
 - [ ] Mainnet deployment when transfers open

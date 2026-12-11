@@ -63,17 +63,19 @@ deploy() {
 # The package first: the realm imports it.
 # In import order: gild imports rep, builders imports gild.
 # ONLY="board directory" deploys just those parts
-# (rep, gild, builders, profiles, board = gild/v1, directory = builders/v2).
-ONLY="${ONLY:-rep gild builders profiles board directory}"
+# (rep, gild, builders, profiles, board = gild/v1, directory = builders/v2,
+# board2 = gild/v2: disputes, arbiters and the verified record).
+ONLY="${ONLY:-rep gild builders profiles board directory board2}"
 case " $ONLY " in *" rep "*) deploy "gno.land/p/$ADDR/rep/v0" "$build/p/$ADDR/rep/v0" ;; esac
 case " $ONLY " in *" gild "*) deploy "gno.land/r/$ADDR/gild/v0" "$build/r/$ADDR/gild/v0" ;; esac
 case " $ONLY " in *" builders "*) deploy "gno.land/r/$ADDR/builders/v0" "$build/r/$ADDR/builders/v0" ;; esac
 case " $ONLY " in *" profiles "*) deploy "gno.land/r/$ADDR/builders/v1" "$build/r/$ADDR/builders/v1" ;; esac
 case " $ONLY " in *" board "*) deploy "gno.land/r/$ADDR/gild/v1" "$build/r/$ADDR/gild/v1" ;; esac
 case " $ONLY " in *" directory "*) deploy "gno.land/r/$ADDR/builders/v2" "$build/r/$ADDR/builders/v2" ;; esac
+case " $ONLY " in *" board2 "*) deploy "gno.land/r/$ADDR/gild/v2" "$build/r/$ADDR/gild/v2" ;; esac
 
 echo
-echo "Done. Realm: gno.land/r/$ADDR/gild/v0"
+echo "Done. Latest board: gno.land/r/$ADDR/gild/v2"
 case "$CHAINID" in
-onyx-1) echo "Open it: https://onyx.testnets.gno.land/r/$ADDR/gild/v0" ;;
+onyx-1) echo "Open it: https://onyx.testnets.gno.land/r/$ADDR/gild/v2" ;;
 esac
