@@ -54,6 +54,36 @@ Two guarantees follow from these rules:
 Gild takes no fee. Callers pay the normal network gas and the storage deposit
 for the data they add.
 
+### Disputes (gild/v2)
+
+`gild/v2` keeps every rule above and adds an optional `arbiter` argument to
+`Post` (after `invite`) plus three actions:
+
+| Action | Who | Allowed when | Effect |
+| --- | --- | --- | --- |
+| `Post(..., invite, arbiter)` | as above | `arbiter` empty, or a valid address that is not the poster and not `invite` | Task stores its arbiter; the arbiter can never take it |
+| `Dispute(id, reason)` | The poster | Work sent, before the 7-day review window ends; with no arbiter, only after `RequestChanges` was used | With an arbiter: task waits for `Resolve`. With none: reward split 50/50 at once |
+| `Resolve(id, doerShare)` | The arbiter | Task disputed | `doerShare`% (0–100) to the doer, the rest to the poster. 100 is a full payout and counts on the record; 0 is a full refund |
+| `SettleStale(id)` | The poster or the doer | Disputed for 14 days with no decision | Reward split 50/50 |
+
+What this changes:
+
+- **The poster is no longer forced to pay for junk.** In v1 the only answers
+  to sent work were approve, ask for changes once, or wait for auto-pay. Now
+  the poster can dispute.
+- **The doer still cannot be cheated out of honest work.** A dispute must
+  come before auto-pay; with no arbiter the doer always gets one round of
+  changes and still receives half; an absent arbiter cannot lock the money.
+- **Disputes are public.** `Disputes(addr)` and `ProfileJSON` show how many
+  disputes each address raised, received and decided.
+
+### Verified record (gild/v2)
+
+`Verified(addr)` counts distinct posters who paid `addr` in full, for a task
+of at least 5 GNOT, leaving out any poster `addr` had already paid the other
+way. Gated tasks on v2 check `HasVerified(caller, minDone)`. `Completed` still
+counts every paid task on every board, for display.
+
 ## Work records and Builders
 
 `rep/v0` keeps, per address: tasks completed, GNOT earned, tasks paid out as a
@@ -153,7 +183,7 @@ Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key mykey -Addr g1yourAddress
-# some parts only:     ... -Only board,directory   (board = gild/v1, directory = builders/v2)
+# some parts only:     ... -Only board,directory   (board = gild/v1, directory = builders/v2, board2 = gild/v2)
 # print commands only: ... -DryRun
 ```
 
@@ -171,23 +201,28 @@ take a while after `gnokey` prints `OK!`.
 ## Use it from the command line
 
 ```sh
-R=gno.land/r/g1yourAddress/gild/v1
+R=gno.land/r/g1yourAddress/gild/v2
 NET="-gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
 
 # Post a task with a 5 GNOT reward (deadline is a Unix time)
 gnokey maketx call -pkgpath $R -func Post \
   -args "Write a guide to avl trees" -args "One working example." \
   -args "Under 1500 words." -args "docs" -args 1767225600 \
-  -args 0 -args "" \
+  -args 0 -args "" -args "" \
   -send 5000000ugnot $NET mykey
 
-# Same, but only for people with 3 paid Gild tasks (-args 3 -args ""),
-# or offered to one person (-args 0 -args g1theirAddress).
+# Same, but only for people paid by 3 different posters (-args 3 -args "" -args ""),
+# offered to one person (-args 0 -args g1theirAddress -args ""),
+# or with an arbiter (-args 0 -args "" -args g1arbiterAddress).
 
 # Take it, send work, approve
 gnokey maketx call -pkgpath $R -func Take -args 1 $NET doerkey
 gnokey maketx call -pkgpath $R -func Submit -args 1 -args "https://github.com/you/repo/pull/1" $NET doerkey
 gnokey maketx call -pkgpath $R -func Approve -args 1 $NET mykey
+
+# Or dispute it, and the arbiter decides the doer's share (here 70%)
+gnokey maketx call -pkgpath $R -func Dispute -args 1 -args "Tests fail" $NET mykey
+gnokey maketx call -pkgpath $R -func Resolve -args 1 -args 70 $NET arbiterkey
 
 # Read
 gnokey query vm/qeval -data "$R.TaskJSON(1)" -remote https://rpc.onyx.testnets.gno.land:443
