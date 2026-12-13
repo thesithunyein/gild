@@ -5,10 +5,11 @@
 #
 # Usage (from the gno folder):
 #   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Key gild -Addr g1...
-#   ... -Only board,directory   (deploy some parts: rep, gild, builders, profiles, board, directory, board2, grants)
+#   ... -Only board,directory   (deploy some parts: rep, gild, builders, profiles, board, directory, board2, grants, directory3)
 #   board = gild/v1 (gated tasks and direct offers), directory = builders/v2
 #   board2 = gild/v2 (disputes, arbiters and the verified record)
 #   grants = grants/v0 (builder grants gated on the Gild record)
+#   directory3 = builders/v3 (profiles reading work from every board via gild/v2)
 #
 # gnokey.exe must be on PATH or in this folder.
 param(
@@ -19,7 +20,7 @@ param(
     [string]$GasWanted = "50000000",
     [string]$GasFee = "1000000ugnot",
     [string]$MaxDeposit = "100000000ugnot",
-    [string[]]$Only = @("rep", "gild", "builders", "profiles", "board", "directory", "board2", "grants"),
+    [string[]]$Only = @("rep", "gild", "builders", "profiles", "board", "directory", "board2", "grants", "directory3"),
     [switch]$DryRun
 )
 $ErrorActionPreference = "Stop"
@@ -68,6 +69,8 @@ try {
     if ($Only -contains "board2") { Deploy "gno.land/r/$Addr/gild/v2" (Join-Path $build "r\$Addr\gild\v2") }
     # grants/v0 imports gild/v2.
     if ($Only -contains "grants") { Deploy "gno.land/r/$Addr/grants/v0" (Join-Path $build "r\$Addr\grants\v0") }
+    # builders/v3 imports gild/v2.
+    if ($Only -contains "directory3") { Deploy "gno.land/r/$Addr/builders/v3" (Join-Path $build "r\$Addr\builders\v3") }
 
     Write-Host ""
     Write-Host "Done."
@@ -79,6 +82,7 @@ try {
         Write-Host "Builders v2: https://onyx.testnets.gno.land/r/$Addr/builders/v2"
         Write-Host "Board v2: https://onyx.testnets.gno.land/r/$Addr/gild/v2"
         Write-Host "Grants:   https://onyx.testnets.gno.land/r/$Addr/grants/v0"
+        Write-Host "Builders v3: https://onyx.testnets.gno.land/r/$Addr/builders/v3"
     }
 }
 finally {

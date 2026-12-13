@@ -69,10 +69,11 @@ for the data they add.
 What this changes:
 
 - **The poster is no longer forced to pay for junk.** In v1 the only answers
-  to sent work were approve, ask for changes once, or wait for auto-pay. Now
+  to sent work were approve, ask for changes once, or let the doer claim after
+  7 days of silence. Now
   the poster can dispute.
 - **The doer still cannot be cheated out of honest work.** A dispute must
-  come before auto-pay; with no arbiter the doer always gets one round of
+  come before the doer can claim; with no arbiter the doer always gets one round of
   changes and still receives half; an absent arbiter cannot lock the money.
 - **Disputes are public.** `Disputes(addr)` and `ProfileJSON` show how many
   disputes each address raised, received and decided.
@@ -178,7 +179,7 @@ The web app calls these with `vm/qeval` over the public RPC. It has no backend.
 
 ## Test
 
-74 tests across the six parts: every money path (approval, auto-pay after
+74 tests across the six parts: every money path (approval, claim after
 silence, change requests, give-back, refunds) and each rule that blocks the
 wrong caller or the wrong time. They run against a local checkout of
 [gnolang/gno](https://github.com/gnolang/gno) and pass on both `master` and

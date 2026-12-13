@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gild — Post work. Pay on proof.</title>
-<meta name="description" content="A paid task board on Gno.land. The reward sits in a contract until you approve the work, then goes straight to the person who did it.">
+<title>Gild — Portable proof of paid work for Gno builders</title>
+<meta name="description" content="Portable proof of paid work for Gno builders. Every paid job becomes a public record any Gno realm can trust, on top of a fair escrow task board.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gild">
 <meta property="og:title" content="Gild — Post work. Pay on proof.">
-<meta property="og:description" content="A paid task board on Gno.land. The reward is locked first and paid when you approve the work.">
+<meta property="og:description" content="Portable proof of paid work for Gno builders. Every paid job becomes a public record any Gno realm can trust.">
 <meta property="og:url" content="https://gild.bar/">
 <meta property="og:image" content="https://gild.bar/og.png">
 <meta property="og:image:width" content="1200">
@@ -92,10 +92,10 @@ Connect wallet
 <div style="flex: 1 1 480px; min-width: 0">
 <p style="margin: 0 0 28px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #ECECEC; border-radius: 999px; font-size: 13px; font-weight: 500; color: #6B6B70">
 <span style="width: 6px; height: 6px; border-radius: 999px; background: #B8913A"></span>
-Proof-of-work reputation for Gno.land
+Portable proof of paid work for Gno builders
 </p>
 <h1 style="margin: 0; font-size: 80px; line-height: 1; letter-spacing: -0.05em; font-weight: 600">Post work.<br>Pay on proof.</h1>
-<p style="margin: 28px 0 0; font-size: 20px; line-height: 1.5; color: #6B6B70; max-width: 480px">Rewards sit in a contract until the work is approved, then go straight to whoever did it, person or AI agent. Every payout becomes a work record any Gno app can trust.</p>
+<p style="margin: 28px 0 0; font-size: 20px; line-height: 1.5; color: #6B6B70; max-width: 480px">Every paid job becomes a public record any Gno app can trust. The reward sits in a contract until the work is approved, then goes straight to whoever did it, person or AI agent.</p>
 <div style="margin-top: 40px; display: flex; gap: 12px; flex-wrap: wrap">
 <a href="/app#/post" style="display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 28px; background: #0B0B0C; color: #FFFFFF; border-radius: 999px; font-size: 16px; font-weight: 500">
 Post a task
@@ -139,7 +139,7 @@ Post a task
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.6 2.6L16 9.5"></path></svg>
 </span>
 <h3 style="margin: 28px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Paid on approval</h3>
-<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.55; color: #6B6B70">One click sends it. Silent for 7 days? It pays itself.</p>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.55; color: #6B6B70">One click sends it. Silent for 7 days? The doer can claim it.</p>
 </div>
 <div style="padding: 36px; border: 1px solid #ECECEC; border-radius: 24px">
 <span style="width: 48px; height: 48px; border-radius: 14px; background: #FAFAF7; border: 1px solid #F0EFEA; display: flex; align-items: center; justify-content: center">
@@ -165,7 +165,7 @@ Post a task
 <div class="fcard" data-step="2"><p class="flab">03 · Prove</p><canvas class="fcv" data-shape="2" width="160" height="120" aria-hidden="true"></canvas><h3>Work is sent</h3><p class="fsub">A link to the result.</p></div>
 <div class="fcard" data-step="3"><p class="flab">04 · Pay</p><canvas class="fcv" data-shape="3" width="160" height="120" aria-hidden="true"></canvas><h3>Approve and pay</h3><p class="fsub">Paid in seconds.</p></div>
 </div>
-<div class="fcol fout"><p class="fhead">How it ends</p><div class="fpill"><b>Approved</b> · doer paid</div><div class="fpill"><b>7 days silent</b> · doer paid</div><div class="fpill"><b>Never taken</b> · full refund</div><div class="fpill"><b>Disputed</b> · arbiter splits it</div></div>
+<div class="fcol fout"><p class="fhead">How it ends</p><div class="fpill"><b>Approved</b> · doer paid</div><div class="fpill"><b>7 days silent</b> · doer claims</div><div class="fpill"><b>Never taken</b> · full refund</div><div class="fpill"><b>Disputed</b> · arbiter splits it</div></div>
 </div>
 </section>
 
@@ -208,7 +208,7 @@ Post a task
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">What if the poster never answers?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
-<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">After you send your work, the poster has 7 days. If they stay silent, you are paid automatically.</p>
+<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">After you send your work, the poster has 7 days to answer. If they stay silent, you can claim the reward yourself with one click.</p>
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">What if nobody takes my task?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
@@ -216,7 +216,7 @@ Post a task
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Can the poster ask for changes?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
-<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes, once. After that they approve, dispute the work, or the 7-day clock decides.</p>
+<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes, once. After that they approve or dispute the work. If they stay silent for 7 days, the doer can claim.</p>
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">What if the work is bad?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>

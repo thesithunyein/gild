@@ -13,7 +13,8 @@ const GNOWEB_ROOT = `https://onyx.testnets.gno.land/r/${OWNER}`;
 const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
 const PROFILES_V1 = `gno.land/r/${OWNER}/builders/v1`;
 const PROFILES_V2 = `gno.land/r/${OWNER}/builders/v2`;
-let PROFILES = PROFILES_V1; // switches to v2 once that realm is live
+const PROFILES_V3 = `gno.land/r/${OWNER}/builders/v3`; // reads work from gild/v2, so it counts every board
+let PROFILES = PROFILES_V1; // switches to the newest live directory
 const FAUCET = "https://faucet.gno.land";
 const UGNOT = 1_000_000;
 const MIN_REWARD = 1; // GNOT
@@ -74,15 +75,15 @@ async function balanceOf(addr) {
 
 // Which newer realms are live. New realms wait for a package approver on
 // Onyx, so the app keeps working on the older ones until then.
-const live = { board1: false, board2: false, dir2: false, grants: false };
+const live = { board1: false, board2: false, dir2: false, dir3: false, grants: false };
 let detected = null;
 function detect() {
   return (detected ||= (async () => {
     // Onyx sometimes drops a request, so try each check up to 3 times before
     // deciding a realm is not live.
     const ok = async (f) => { for (let i = 0; i < 3; i++) { try { await f(); return true; } catch { await sleep(600 * (i + 1)); } } return false; };
-    [live.board1, live.board2, live.dir2, live.grants] = await Promise.all([ok(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V2)), ok(() => qjson("StatsJSON()", GRANTS))]);
-    if (live.dir2) PROFILES = PROFILES_V2;
+    [live.board1, live.board2, live.dir2, live.dir3, live.grants] = await Promise.all([ok(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V3)), ok(() => qjson("StatsJSON()", GRANTS))]);
+    PROFILES = live.dir3 ? PROFILES_V3 : live.dir2 ? PROFILES_V2 : PROFILES_V1;
   })());
 }
 
@@ -508,7 +509,7 @@ async function taskView(id, board = "v0") {
           ${t.b === "v2" ? `<li><span>Arbiter</span><span>${t.arbiter ? who(t.arbiter) : "None · 50/50 on dispute"}</span></li>` : ""}
           ${t.settleableAt ? `<li><span>Arbiter decides by</span><span>${esc(date(t.settleableAt))}</span></li>` : ""}
           <li><span>Deadline</span><span title="${esc(date(t.deadline))}">${esc(date(t.deadline))}</span></li>
-          ${t.claimableAt ? `<li><span>Auto-pay from</span><span>${esc(date(t.claimableAt))}</span></li>` : ""}
+          ${t.claimableAt ? `<li><span>Doer can claim from</span><span>${esc(date(t.claimableAt))}</span></li>` : ""}
         </ul>
         <div class="act" id="act"></div>
       </aside>
@@ -557,7 +558,7 @@ async function taskView(id, board = "v0") {
   } else if (t.status === "in_review") {
     if (isPoster) {
       html = `
-        <p class="callout">Check the work. If you stay silent, the doer is paid on ${esc(date(t.claimableAt))}.</p>
+        <p class="callout">Check the work. If you stay silent, the doer can claim the reward from ${esc(date(t.claimableAt))}.</p>
         ${btn("Approve", "Approve and pay", "gold")}
         ${t.changesAsked ? `<p class="note">You already asked for changes once.</p>` : `
         <div class="field" style="margin-top:8px"><label for="note">Ask for changes (once)</label><textarea class="textarea" id="note" maxlength="1000" placeholder="What needs to change?" style="min-height:90px"></textarea><span class="err" id="noteerr"></span></div>
@@ -666,7 +667,7 @@ function disputeBox(t) {
 function closedText(by) {
   return {
     approval: "approval",
-    silence: "auto-pay after 7 days",
+    silence: "the doer's claim after 7 days of silence",
     arbiter: "the arbiter's decision",
     no_arbiter: "a dispute with no arbiter",
     arbiter_timeout: "a 50/50 split after the arbiter's 14 days",
@@ -751,7 +752,7 @@ function postView(params = new URLSearchParams()) {
           <li><b>Reward locked.</b> It moves into the contract, not to Gild.</li>
           <li><b>One doer takes it.</b> Nobody else can work on it then.</li>
           <li><b>Work arrives.</b> Approve it, ask for changes once, or dispute it.</li>
-          <li><b>Paid.</b> On approval, or after 7 days of silence.</li>
+          <li><b>Paid.</b> On approval, or the doer claims it after 7 days of silence.</li>
         </ol>
       </div>
       <div class="sidebox soft">
@@ -919,7 +920,9 @@ function fromV0(b) {
 
 // Profiles saved in builders/v1 still show after builders/v2 goes live.
 // They are marked `old` so their owner is asked to save once to move them.
-async function dirs() { await detect(); return live.dir2 ? [PROFILES_V2, PROFILES_V1] : [PROFILES_V1]; }
+// The newest directory comes first; profiles found only in older ones are
+// marked `old` so their owner is asked to save once to move them.
+async function dirs() { await detect(); return [live.dir3 && PROFILES_V3, live.dir2 && PROFILES_V2, PROFILES_V1].filter(Boolean); }
 
 const people = {
   async list() {
@@ -1048,7 +1051,7 @@ async function profileView(a) {
       ? `<a class="btn gold" href="#/edit">${ICON.edit}${!bp || bp.legacy ? "Create profile" : bp.old ? "Move profile" : "Edit profile"}</a><button class="btn ghost" id="shr">${ICON.share}Share</button><button class="btn ghost" id="bdg">${ICON.badge}Get your badge</button>`
       : `<button class="btn ghost" id="shr">${ICON.share}Share</button><button class="btn ghost" id="bdg">${ICON.badge}Badge</button>${live.board1 || live.board2 ? `<a class="btn gold" href="#/post?to=${esc(a)}">Hire${bp?.name ? ` ${esc(bp.name.split(" ")[0])}` : ""}</a>` : `<a class="btn" href="#/post">Post a task</a>`}`;
     const nudge = mine && bp?.old
-      ? `<div class="callout" style="margin-bottom:28px">Builders moved to a new version that counts work from both Gild boards. <a href="#/edit"><b>Move your profile</b></a>. It takes one transaction and keeps everything you wrote.</div>`
+      ? `<div class="callout" style="margin-bottom:28px">Builders moved to a new version that counts work from every Gild board. <a href="#/edit"><b>Move your profile</b></a>. It takes one transaction and keeps everything you wrote.</div>`
       : mine && (!bp || bp.legacy)
       ? rec.completed > 0
         ? `<div class="callout ok" style="margin-bottom:28px">You have paid work on record. <a href="#/edit"><b>Create your builder profile</b></a> so people can find you.</div>`
@@ -1202,7 +1205,7 @@ async function editView() {
     <div class="head"><div><h1>${legacy ? "Create your profile" : moving ? "Move your profile" : "Edit profile"}</h1><p class="sub">This is what people see on the Builders list. Your tasks and earnings are added from Gild.</p></div></div>
     ${live ? "" : `<div class="callout warn" style="margin-bottom:24px">Profiles are waiting to be enabled on Gno.land. You can fill this in now; saving opens once the network enables it.</div>`}
     ${legacy && cur ? `<div class="callout" style="margin-bottom:24px">We filled in your headline and link from your old entry. Add a name and skills to finish.</div>` : ""}
-    ${moving ? `<div class="callout" style="margin-bottom:24px">Builders moved to a new version that counts work from both Gild boards. Everything below is from your current profile. Save once to move it.</div>` : ""}
+    ${moving ? `<div class="callout" style="margin-bottom:24px">Builders moved to a new version that counts work from every Gild board. Everything below is from your current profile. Save once to move it.</div>` : ""}
     <div class="postgrid">
       <form class="form" id="pf" novalidate>
         <div class="row2">
@@ -1418,7 +1421,7 @@ function practiceView() {
       <div class="pacts">${choice("submit", "Send work", "gold")}</div>`,
     3: () => `${as("poster")}${taskCard()}
       <p class="ptext">Mia checks the work. She can approve it, or ask for changes once. If she says nothing for 7 days, Leo can claim the reward himself.</p>
-      ${st.changes ? `<p class="callout warn">Mia already asked for changes once. Now she approves, or the 7-day clock decides.</p>` : ""}
+      ${st.changes ? `<p class="callout warn">Mia already asked for changes once. Now she approves or disputes. If she stays silent for 7 days, Leo can claim.</p>` : ""}
       <div class="pacts">${choice("approve", `Approve and pay ${REWARD} GNOT`, "gold")}${st.changes ? "" : choice("changes", "Ask for changes", "ghost")}${choice("silent", "Or: Mia goes silent for 7 days", "ghost")}</div>
       <div class="pfork">
         <p class="eyebrow" style="margin:0 0 8px">Not what she asked for?</p>
@@ -1435,7 +1438,7 @@ function practiceView() {
       const toLeo = REWARD * st.share / 100;
       return `<div class="pdone">
         <div class="pseal">${refunded ? "↩" : split ? "⚖" : "✓"}</div>
-        <h2>${refunded ? "Refunded" : split ? `Dispute settled: ${st.share}% to Leo` : st.end === "silence" ? "Paid after 7 days of silence" : "Paid on approval"}</h2>
+        <h2>${refunded ? "Refunded" : split ? `Dispute settled: ${st.share}% to Leo` : st.end === "silence" ? "Leo claimed after 7 days of silence" : "Paid on approval"}</h2>
         <p class="ptext">${refunded
           ? `Nobody had taken the task, so Mia got all ${REWARD} GNOT back. Once someone takes a task, the poster can only cancel if no work arrives by the deadline.`
           : split
