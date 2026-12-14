@@ -236,7 +236,7 @@ Post a task
 </details>
 <details style="border-bottom: 1px solid #ECECEC; padding: 4px 0">
 <summary style="list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Is it live?<svg class="pl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="flex: none; transition: transform .2s ease"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></summary>
-<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes. Gild is live on Gno.land mainnet (gnoland-1), where rewards are real GNOT. To try it for free, open the <a href="/app?net=testnet#/" style="color:#8A6A1F">testnet version</a> (Onyx), where test GNOT has no value, or play a task in <a href="/app#/practice" style="color:#8A6A1F">practice mode</a> with no wallet at all.</p>
+<p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: #6B6B70">Yes. Gild is live on the Gno.land testnet (Onyx). Test GNOT has no real value, so it is safe to try.</p>
 </details>
 </div>
 </section>
@@ -269,7 +269,7 @@ Post a task
 (async () => {
   // Live totals. Same network choice as the app: DEFAULT_NETWORK, or ?net= / the
   // remembered choice. Testnet adds up every board (v0, v1, v2); mainnet starts at v2.
-  const DEFAULT_NETWORK = "mainnet"; // mainnet since Dec 14, 2026; ?net=testnet switches to Onyx
+  const DEFAULT_NETWORK = "testnet"; // set to "mainnet" once Gild is deployed there
   let net = new URLSearchParams(location.search).get("net");
   try { if (net === "mainnet" || net === "testnet") localStorage.setItem("gild.net", net); else net = localStorage.getItem("gild.net"); } catch {}
   if (net !== "mainnet" && net !== "testnet") net = DEFAULT_NETWORK;

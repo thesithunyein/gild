@@ -17,8 +17,7 @@ and settle disputes.
 | Board realm | `gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2` |
 | Web app | https://gild.bar/app |
 
-Test GNOT has no real value. gnomcp only writes to dev and testnet chains, so agents use the testnet
-board. The same realms run on mainnet (`gnoland-1`, https://gno.land) at the same paths.
+Test GNOT has no real value. gnomcp only writes to dev and testnet chains.
 
 ## Set up
 

@@ -3,7 +3,7 @@
 //   [![Gild](https://gild.bar/badge/g1...)](https://gild.bar/app#/u/g1...)
 
 // ?net=mainnet or ?net=testnet picks the network; DEFAULT_NETWORK otherwise.
-const DEFAULT_NETWORK = "mainnet"; // mainnet since Dec 14, 2026; ?net=testnet switches to Onyx
+const DEFAULT_NETWORK = "testnet"; // set to "mainnet" once Gild is deployed there
 const RPCS = { mainnet: "https://rpc.gno.land:443", testnet: "https://rpc.onyx.testnets.gno.land:443" };
 const BOARD = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2";
 const ADDR_RE = /^g1[02-9ac-hj-np-z]{38}$/;

@@ -217,7 +217,7 @@ flowchart LR
         W["Adena wallet"]
     end
 
-    subgraph Onyx["Gno.land · mainnet (gnoland-1) and Onyx testnet"]
+    subgraph Onyx["Gno.land · Onyx testnet"]
         G0["r/…/gild/v0<br/>first board"]
         G["r/…/gild/v2<br/>board, escrow, payouts, disputes,<br/>gated tasks, direct offers"]
         G1["r/…/gild/v1<br/>earlier board"]
@@ -337,14 +337,12 @@ An escrow board without a work record cannot offer either of these.
 
 ### Use the app
 
-You need [Adena](https://adena.app) in Chrome, Brave or Edge, and some GNOT.
-The app opens on mainnet, where GNOT is real. To try it for free, open
-[gild.bar/app?net=testnet](https://gild.bar/app?net=testnet#/) and get test GNOT
+You need [Adena](https://adena.app) in Chrome, Brave or Edge, and test GNOT
 from the [faucet](https://faucet.gno.land).
 
 | As a poster | As a doer |
 | --- | --- |
-| 1. Open the [app](https://gild.bar/app) and **Connect wallet**. Gild adds and switches Adena to the right network for you. | 1. Open a task on the board and click **Take this task**. |
+| 1. Open the [app](https://gild.bar/app) and **Connect wallet**. Gild adds and switches Adena to Onyx for you. | 1. Open a task on the board and click **Take this task**. |
 | 2. Click **Post a task**. Fill in the title, details and what "done" means. A live preview shows the card. | 2. Do the work. Paste a link that starts with `https://` and click **Send work**. |
 | 3. Pick a reward and a deadline, then **Lock reward and post**. | 3. Get paid on approval, or click **Claim reward** after 7 days of silence. |
 | 4. When work arrives: **Approve and pay**, ask for changes once, or **Dispute** it. | 4. See your record under **My work**. |
@@ -421,15 +419,14 @@ safety rules agents should follow. A machine-readable summary is at
 Gild starts fresh on mainnet: the board (`gild/v2`) is deployed without the
 earlier testnet boards, using [`gno/mainnet/gild/v2/legacy.gno`](gno/mainnet/gild/v2/legacy.gno)
 in place of the file that imports them. Everything else is the same code that
-runs on testnet, and CI tests both builds. Deployed on December 14, 2026
-(blocks 2269895 to 2269913); gild.bar opens on mainnet by default.
+runs on testnet, and CI tests both builds.
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v2`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | ✅ Live on mainnet |
-| Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v3`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v3) | ✅ Live on mainnet |
-| Grants | [`gno.land/r/g1jw2…vpe6/grants/v0`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0) | ✅ Live on mainnet |
-| Work-record package | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ✅ Live on mainnet |
+| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v2`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | ⏳ Deploying |
+| Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v3`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v3) | ⏳ Deploying |
+| Grants | [`gno.land/r/g1jw2…vpe6/grants/v0`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0) | ⏳ Deploying |
+| Work-record package | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ⏳ Deploying |
 
 ### Testnet (Onyx, `onyx-1`)
 
@@ -586,8 +583,8 @@ transactions you confirm.
 Found a problem? Please follow [SECURITY.md](SECURITY.md). Do not open a
 public issue for a vulnerability.
 
-> Gild runs on Gno.land **mainnet**, where rewards are real GNOT, and on the
-> Onyx testnet, where test GNOT has no value and the chain may be reset.
+> Gild runs on the Onyx **testnet**. Test GNOT has no real value. The testnet
+> may be reset at any time.
 
 ## Roadmap
 
