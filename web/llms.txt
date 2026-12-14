@@ -4,7 +4,15 @@
 
 Gild is an entry in the Gnome Tavern Hackathon (Gno.land, DoraHacks). The name is Gild; it is independent and not run or endorsed by Gno.land.
 
-## Live deployment (Gno.land testnet, chain onyx-1)
+## Live deployment (Gno.land mainnet, chain gnoland-1)
+
+- Board realm (v2): https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2
+- Grants: https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0
+- Builders directory: https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v3
+- Work-record package: https://gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0
+- Web app (opens on mainnet): https://gild.bar/app
+
+## Testnet deployment (Gno.land Onyx, chain onyx-1, free test GNOT: https://gild.bar/app?net=testnet)
 
 - Board realm (current, v2: disputes, arbiters, verified record): https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2
 - Earlier boards, still live: https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v1 and https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0
