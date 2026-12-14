@@ -376,12 +376,18 @@ More examples, including `Post`, are in [`gno/README.md`](gno/README.md#use-it-f
 ```bash
 KEY=mykey ADDR=g1yourAddress ./gno/deploy.sh                        # macOS / Linux
 .\gno\deploy.ps1 -Key mykey -Addr g1yourAddress                      # Windows
+
+# Mainnet: rep, gild/v2, grants/v0 and builders/v3 only
+NETWORK=mainnet KEY=mykey ADDR=g1yourAddress ./gno/deploy.sh
+.\gno\deploy.ps1 -Network mainnet -Key mykey -Addr g1yourAddress
 ```
 
 Custom namespaces are not open yet, so the scripts publish under your address
 (`gno.land/r/g1…/gild/v0`). They rewrite the namespace, leave tests out, and
 upload in import order. To point the web app at your deployment, change
-`OWNER` in [`web/app/app.js`](web/app/app.js).
+`OWNER` in [`web/app/app.js`](web/app/app.js). `DEFAULT_NETWORK` there (and in
+`web/index.html` and `web/api/badge.js`) picks mainnet or testnet; anyone can
+switch with `?net=mainnet` or `?net=testnet`.
 
 ## Use Gild from an AI agent
 
@@ -407,6 +413,24 @@ safety rules agents should follow. A machine-readable summary is at
 [gild.bar/llms.txt](https://gild.bar/llms.txt).
 
 ## Deployments
+
+### Mainnet (`gnoland-1`)
+
+Gild starts fresh on mainnet: the board (`gild/v2`) is deployed without the
+earlier testnet boards, using [`gno/mainnet/gild/v2/legacy.gno`](gno/mainnet/gild/v2/legacy.gno)
+in place of the file that imports them. Everything else is the same code that
+runs on testnet, and CI tests both builds.
+
+| Part | Path | Status |
+| --- | --- | --- |
+| Board realm | [`gno.land/r/g1jw2…vpe6/gild/v2`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | ⏳ Deploying |
+| Builders (profiles) | [`gno.land/r/g1jw2…vpe6/builders/v3`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v3) | ⏳ Deploying |
+| Grants | [`gno.land/r/g1jw2…vpe6/grants/v0`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0) | ⏳ Deploying |
+| Work-record package | [`gno.land/p/g1jw2…vpe6/rep/v0`](https://gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | ⏳ Deploying |
+
+### Testnet (Onyx, `onyx-1`)
+
+Open the app on testnet with free test GNOT: [gild.bar/app?net=testnet](https://gild.bar/app?net=testnet#/).
 
 | Part | Path | Status |
 | --- | --- | --- |
@@ -453,12 +477,14 @@ gild/
 │   ├── test.sh                   runs all tests against a gno checkout
 │   ├── deploy.sh                 deploy script (macOS / Linux)
 │   ├── deploy.ps1                deploy script (Windows)
+│   ├── mainnet/gild/v2/legacy.gno  mainnet build: gild/v2 without the earlier boards
 │   ├── p/thesithunyein/rep/v0/
 │   │   ├── rep.gno               work-record book: Add, Profile, HasCompleted
 │   │   └── rep_test.gno
 │   └── r/thesithunyein/
 │       ├── gild/v2/
 │       │   ├── gild.gno          disputes, arbiters, verified record, all v1 rules
+│       │   ├── legacy.gno        counts work from the earlier boards (testnet build)
 │       │   ├── read.gno          JSON reads for apps
 │       │   ├── render.gno        gnoweb pages
 │       │   ├── text.gno          input checks and link validation

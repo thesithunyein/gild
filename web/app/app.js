@@ -1,21 +1,36 @@
 // Gild web app. Reads the realm over Gno RPC and writes through the Adena wallet.
 // No backend: every number on screen comes from the chain.
 
-const CHAIN_ID = "onyx-1";
-const CHAIN_NAME = "Gno.land Onyx";
-const RPC = "https://rpc.onyx.testnets.gno.land:443";
+// The app runs on one network at a time. DEFAULT_NETWORK picks it; anyone can
+// override it with ?net=mainnet or ?net=testnet, which is remembered.
+const NETWORKS = {
+  mainnet: { key: "mainnet", chainId: "gnoland-1", name: "Gno.land", rpc: "https://rpc.gno.land:443", gnoweb: "https://gno.land", faucet: "", legacy: false, label: "Live on Gno.land mainnet." },
+  testnet: { key: "testnet", chainId: "onyx-1", name: "Gno.land Onyx", rpc: "https://rpc.onyx.testnets.gno.land:443", gnoweb: "https://onyx.testnets.gno.land", faucet: "https://faucet.gno.land", legacy: true, label: "Live on the Gno.land testnet (Onyx). Test GNOT has no real value." },
+};
+const DEFAULT_NETWORK = "testnet"; // set to "mainnet" once Gild is deployed there
+const NET = (() => {
+  let key = new URLSearchParams(location.search).get("net");
+  try {
+    if (NETWORKS[key]) localStorage.setItem("gild.net", key);
+    else key = localStorage.getItem("gild.net");
+  } catch {}
+  return NETWORKS[key] || NETWORKS[DEFAULT_NETWORK];
+})();
+const CHAIN_ID = NET.chainId;
+const CHAIN_NAME = NET.name;
+const RPC = NET.rpc;
 const OWNER = "g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
 const REALM = `gno.land/r/${OWNER}/gild/v0`; // the first board
 const BOARD1 = `gno.land/r/${OWNER}/gild/v1`; // gated tasks and direct offers
 const BOARD2 = `gno.land/r/${OWNER}/gild/v2`; // disputes, arbiters, verified record
 const GRANTS = `gno.land/r/${OWNER}/grants/v0`; // builder grants gated on the Gild record
-const GNOWEB_ROOT = `https://onyx.testnets.gno.land/r/${OWNER}`;
+const GNOWEB_ROOT = `${NET.gnoweb}/r/${OWNER}`;
 const BUILDERS = `gno.land/r/${OWNER}/builders/v0`;
 const PROFILES_V1 = `gno.land/r/${OWNER}/builders/v1`;
 const PROFILES_V2 = `gno.land/r/${OWNER}/builders/v2`;
 const PROFILES_V3 = `gno.land/r/${OWNER}/builders/v3`; // reads work from gild/v2, so it counts every board
 let PROFILES = PROFILES_V1; // switches to the newest live directory
-const FAUCET = "https://faucet.gno.land";
+const FAUCET = NET.faucet; // empty on mainnet: there is no faucet
 const UGNOT = 1_000_000;
 const MIN_REWARD = 1; // GNOT
 const PAGE = 20;
@@ -82,8 +97,10 @@ function detect() {
     // Onyx sometimes drops a request, so try each check up to 3 times before
     // deciding a realm is not live.
     const ok = async (f) => { for (let i = 0; i < 3; i++) { try { await f(); return true; } catch { await sleep(600 * (i + 1)); } } return false; };
-    [live.board1, live.board2, live.dir2, live.dir3, live.grants] = await Promise.all([ok(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V3)), ok(() => qjson("StatsJSON()", GRANTS))]);
-    PROFILES = live.dir3 ? PROFILES_V3 : live.dir2 ? PROFILES_V2 : PROFILES_V1;
+    // Gild starts fresh on mainnet, so the earlier realms are only checked on testnet.
+    const old = (f) => (NET.legacy ? ok(f) : Promise.resolve(false));
+    [live.board1, live.board2, live.dir2, live.dir3, live.grants] = await Promise.all([old(() => qjson("StatsJSON()", BOARD1)), ok(() => qjson("StatsJSON()", BOARD2)), old(() => qjson("BuildersJSON(0, 1)", PROFILES_V2)), ok(() => qjson("BuildersJSON(0, 1)", PROFILES_V3)), ok(() => qjson("StatsJSON()", GRANTS))]);
+    PROFILES = live.dir3 || !NET.legacy ? PROFILES_V3 : live.dir2 ? PROFILES_V2 : PROFILES_V1;
   })());
 }
 
@@ -92,8 +109,8 @@ function detect() {
 // go to the newest live board.
 const pkgOf = (b) => (b === "v2" ? BOARD2 : b === "v1" ? BOARD1 : REALM);
 const tag = (b) => (t) => t && Object.assign(t, { b, minDone: t.minDone || 0, invite: t.invite || "", arbiter: t.arbiter || "" });
-async function boards() { await detect(); return [live.board2 && "v2", live.board1 && "v1", "v0"].filter(Boolean); }
-const newest = () => (live.board2 ? "v2" : live.board1 ? "v1" : "v0");
+async function boards() { await detect(); return [(live.board2 || !NET.legacy) && "v2", live.board1 && "v1", NET.legacy && "v0"].filter(Boolean); }
+const newest = () => (live.board2 || !NET.legacy ? "v2" : live.board1 ? "v1" : "v0");
 async function eachBoard(fn) { return eachBoard2(await boards(), fn); }
 async function eachBoard2(bs, fn) {
   const pages = await Promise.all(bs.map(async (b) => { const p = await fn(b); p.items.forEach(tag(b)); return p; }));
@@ -124,7 +141,7 @@ const api = {
     const ps = await Promise.all((await boards()).map((b) => qjson(`ProfileJSON("${addr(a)}")`, pkgOf(b))));
     return { verified: 0, disputesRaised: 0, disputesReceived: 0, ...ps[0], posted: ps.reduce((n, p) => n + p.posted, 0), spent: ps.reduce((n, p) => n + p.spent, 0) };
   },
-  builders: (offset = 0) => qjson(`BuildersJSON(${int(offset)}, 50)`, BUILDERS),
+  builders: (offset = 0) => (NET.legacy ? qjson(`BuildersJSON(${int(offset)}, 50)`, BUILDERS) : Promise.resolve({ total: 0, items: [] })),
 };
 function addr(a) {
   if (!ADDR_RE.test(a)) throw new Error("bad address");
@@ -211,11 +228,13 @@ function paintWallet() {
   const bar = $("#net");
   if (wallet.address && wallet.chainId && wallet.chainId !== CHAIN_ID) {
     bar.hidden = false;
-    bar.innerHTML = `Your wallet is on ${esc(wallet.chainId)}. Gild runs on Onyx. <button class="btn sm ghost" id="switch">Switch network</button>`;
+    bar.innerHTML = `Your wallet is on ${esc(wallet.chainId)}. This Gild app runs on ${esc(NET.name)} (${esc(CHAIN_ID)}). <button class="btn sm ghost" id="switch">Switch network</button>`;
     $("#switch").onclick = switchNetwork;
   } else if (wallet.address && wallet.balance === 0) {
     bar.hidden = false;
-    bar.innerHTML = `Your wallet has no test GNOT yet. <a href="${FAUCET}" target="_blank" rel="noopener"><b>Get free GNOT from the faucet</b></a>`;
+    bar.innerHTML = FAUCET
+      ? `Your wallet has no test GNOT yet. <a href="${FAUCET}" target="_blank" rel="noopener"><b>Get free GNOT from the faucet</b></a>`
+      : `Your wallet has no GNOT on ${esc(NET.name)} yet. You need a little for network fees. <a href="?net=testnet#/"><b>Try Gild on the testnet</b></a> with free test GNOT.`;
   } else {
     bar.hidden = true;
   }
@@ -273,7 +292,7 @@ function walletError(r) {
   if (type === "NOT_CONNECTED") return "Connect your wallet first.";
   if (type === "UNRESOLVED_TRANSACTION_EXISTS") return "Finish the open Adena window first.";
   if (type === "NO_ACCOUNT") return "Create an account in Adena first.";
-  if (/insufficient/i.test(msg)) return `Not enough GNOT for this and the network fee. <a href="${FAUCET}" target="_blank" rel="noopener">Get test GNOT</a>.`;
+  if (/insufficient/i.test(msg)) return `Not enough GNOT for this and the network fee.${FAUCET ? ` <a href="${FAUCET}" target="_blank" rel="noopener">Get test GNOT</a>.` : ""}`;
   return r?.message ? esc(r.message) : "Something went wrong. Try again.";
 }
 
@@ -863,7 +882,7 @@ function postView(params = new URLSearchParams()) {
     if (invite && invite === wallet.address) { $("#inverr").textContent = "You cannot offer a task to yourself."; return; }
     if (arbiter && arbiter === wallet.address) { $("#arberr").textContent = "You cannot be the arbiter of your own task."; return; }
     if (wallet.balance != null && wallet.balance < ugnot + UGNOT) {
-      err.innerHTML = `You need ${gnot(ugnot)} GNOT plus a little for the network fee. <a href="${FAUCET}" target="_blank" rel="noopener">Get test GNOT</a>.`;
+      err.innerHTML = `You need ${gnot(ugnot)} GNOT plus a little for the network fee.${FAUCET ? ` <a href="${FAUCET}" target="_blank" rel="noopener">Get test GNOT</a>.` : ""}`;
       return;
     }
     const deadline = now() + v.days * 86400;
@@ -922,7 +941,7 @@ function fromV0(b) {
 // They are marked `old` so their owner is asked to save once to move them.
 // The newest directory comes first; profiles found only in older ones are
 // marked `old` so their owner is asked to save once to move them.
-async function dirs() { await detect(); return [live.dir3 && PROFILES_V3, live.dir2 && PROFILES_V2, PROFILES_V1].filter(Boolean); }
+async function dirs() { await detect(); return [(live.dir3 || !NET.legacy) && PROFILES_V3, live.dir2 && PROFILES_V2, NET.legacy && PROFILES_V1].filter(Boolean); }
 
 const people = {
   async list() {
@@ -1449,7 +1468,7 @@ function practiceView() {
           <a class="btn ghost" href="#/post">Post a real task</a>
           <button class="btn ghost" data-go="again">Play again</button>
         </div>
-        <p class="note" style="margin-top:18px">For the real thing you need the free <a href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a> and test GNOT from the <a href="${FAUCET}" target="_blank" rel="noopener">faucet</a>. Test GNOT has no real value.</p>
+        <p class="note" style="margin-top:18px">For the real thing you need the free <a href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a>${FAUCET ? ` and test GNOT from the <a href="${FAUCET}" target="_blank" rel="noopener">faucet</a>. Test GNOT has no real value.` : ` and a little GNOT for network fees. Or <a href="?net=testnet#/">try it on the testnet</a> with free test GNOT.`}</p>
       </div>`;
     },
   };
@@ -1517,7 +1536,11 @@ function route() {
 }
 
 async function init() {
-  $("#realm-link").href = `${GNOWEB_ROOT}/gild/v0`;
+  $("#netlabel").textContent = NET.label;
+  const other = NET.key === "mainnet" ? "testnet" : "mainnet";
+  $("#netswitch").textContent = `Switch to ${other}`;
+  $("#netswitch").href = `?net=${other}#/`;
+  $("#realm-link").href = `${GNOWEB_ROOT}/gild/${NET.legacy ? "v0" : "v2"}`;
   detect().then(() => { if (live.board1 || live.board2) $("#realm-link").href = `${GNOWEB_ROOT}/gild/${newest()}`; });
   $("#wallet").onclick = async () => {
     if (wallet.address) location.hash = "#/me";

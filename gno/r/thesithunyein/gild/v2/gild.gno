@@ -42,7 +42,6 @@ import (
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/seqid/v0"
 	"gno.land/p/thesithunyein/rep/v0"
-	legacy "gno.land/r/thesithunyein/gild/v1"
 )
 
 // Rules. They are constants so anyone can read them in the source.
@@ -488,10 +487,10 @@ func Cancel(cur realm, id int64) {
 // Completed returns how many tasks addr finished and was paid for in full on
 // Gild, across every board (v0, v1, v2). It counts everything, so do not use
 // it alone to gate anything valuable: use Verified.
-func Completed(addr address) int { return legacy.Completed(addr) + book.Completed(addr) }
+func Completed(addr address) int { return legacyCompleted(addr) + book.Completed(addr) }
 
 // Earned returns the total paid to addr on Gild across every board, in Denom.
-func Earned(addr address) int64 { return legacy.Earned(addr) + book.Earned(addr) }
+func Earned(addr address) int64 { return legacyEarned(addr) + book.Earned(addr) }
 
 // HasCompleted reports whether addr finished at least n tasks on Gild.
 func HasCompleted(addr address, n int) bool { return n <= 0 || Completed(addr) >= n }

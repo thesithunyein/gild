@@ -11,19 +11,38 @@
 #   grants = grants/v0 (builder grants gated on the Gild record)
 #   directory3 = builders/v3 (profiles reading work from every board via gild/v2)
 #
+# Mainnet (gnoland-1):
+#   ... -Network mainnet
+#   deploys rep, gild/v2, grants/v0 and builders/v3 only. Gild starts fresh on
+#   mainnet, so gild/v2 is uploaded with gno/mainnet/gild/v2/legacy.gno, which
+#   does not import the earlier boards. Mainnet paths are permanent.
+#
 # gnokey.exe must be on PATH or in this folder.
 param(
     [Parameter(Mandatory = $true)][string]$Key,
     [Parameter(Mandatory = $true)][string]$Addr,
-    [string]$ChainId = "onyx-1",
-    [string]$Remote = "https://rpc.onyx.testnets.gno.land:443",
+    [ValidateSet("testnet", "mainnet")][string]$Network = "testnet",
+    [string]$ChainId = "",
+    [string]$Remote = "",
     [string]$GasWanted = "50000000",
     [string]$GasFee = "1000000ugnot",
     [string]$MaxDeposit = "100000000ugnot",
-    [string[]]$Only = @("rep", "gild", "builders", "profiles", "board", "directory", "board2", "grants", "directory3"),
+    [string[]]$Only = @(),
     [switch]$DryRun
 )
 $ErrorActionPreference = "Stop"
+
+$mainnet = $Network -eq "mainnet"
+if (-not $ChainId) { $ChainId = $(if ($mainnet) { "gnoland-1" } else { "onyx-1" }) }
+if (-not $Remote) { $Remote = $(if ($mainnet) { "https://rpc.gno.land:443" } else { "https://rpc.onyx.testnets.gno.land:443" }) }
+if ($Only.Count -eq 0) {
+    $Only = $(if ($mainnet) { @("rep", "board2", "grants", "directory3") } else { @("rep", "gild", "builders", "profiles", "board", "directory", "board2", "grants", "directory3") })
+}
+if ($mainnet) {
+    $legacyParts = @("gild", "builders", "profiles", "board", "directory") | Where-Object { $Only -contains $_ }
+    if ($legacyParts) { throw "On mainnet Gild starts fresh. These parts are testnet only: $($legacyParts -join ', ')" }
+    Write-Host "Deploying to MAINNET ($ChainId). Package paths are permanent." -ForegroundColor Yellow
+}
 
 if ($Addr -notmatch '^g1[0-9a-z]{38}$') { throw "Addr does not look like a g1 address: $Addr" }
 
@@ -45,6 +64,13 @@ try {
         [IO.File]::WriteAllText($_.FullName, $text, (New-Object System.Text.UTF8Encoding($false)))
     }
     Get-ChildItem -Path $build -Recurse -Filter *_test.gno | Remove-Item -Force
+    if ($mainnet) {
+        # Gild starts fresh on mainnet: gild/v2 must not import the earlier boards.
+        Copy-Item -Force -Path (Join-Path $here "mainnet\gild\v2\legacy.gno") -Destination (Join-Path $build "r\$Addr\gild\v2\legacy.gno")
+        foreach ($old in "gild\v0", "gild\v1", "builders\v0", "builders\v1", "builders\v2") {
+            Remove-Item -Recurse -Force (Join-Path $build "r\$Addr\$old")
+        }
+    }
 
     function Deploy([string]$PkgPath, [string]$Dir) {
         $cmd = @("maketx", "addpkg", "-pkgpath", $PkgPath, "-pkgdir", $Dir,
@@ -74,7 +100,13 @@ try {
 
     Write-Host ""
     Write-Host "Done."
-    if ($ChainId -eq "onyx-1") {
+    if ($mainnet) {
+        Write-Host "Board:    https://gno.land/r/$Addr/gild/v2"
+        Write-Host "Builders: https://gno.land/r/$Addr/builders/v3"
+        Write-Host "Grants:   https://gno.land/r/$Addr/grants/v0"
+        Write-Host "Package:  https://gno.land/p/$Addr/rep/v0"
+    }
+    elseif ($ChainId -eq "onyx-1") {
         Write-Host "Gild:     https://onyx.testnets.gno.land/r/$Addr/gild/v0"
         Write-Host "Builders: https://onyx.testnets.gno.land/r/$Addr/builders/v0"
         Write-Host "Profiles: https://onyx.testnets.gno.land/r/$Addr/builders/v1"

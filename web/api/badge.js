@@ -2,11 +2,13 @@
 // read live from the gild/v2 realm on Onyx. For READMEs and profiles:
 //   [![Gild](https://gild.bar/badge/g1...)](https://gild.bar/app#/u/g1...)
 
-const RPC = "https://rpc.onyx.testnets.gno.land:443";
+// ?net=mainnet or ?net=testnet picks the network; DEFAULT_NETWORK otherwise.
+const DEFAULT_NETWORK = "testnet"; // set to "mainnet" once Gild is deployed there
+const RPCS = { mainnet: "https://rpc.gno.land:443", testnet: "https://rpc.onyx.testnets.gno.land:443" };
 const BOARD = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2";
 const ADDR_RE = /^g1[02-9ac-hj-np-z]{38}$/;
 
-async function profile(addr) {
+async function profile(addr, RPC) {
   const data = Buffer.from(`${BOARD}.ProfileJSON("${addr}")`).toString("base64");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6000);
@@ -56,6 +58,7 @@ function svg(label, value, color) {
 
 async function handler(req, res) {
   const addr = String(req.query.addr || "").trim();
+  const net = RPCS[req.query.net] ? req.query.net : DEFAULT_NETWORK;
   res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
   res.setHeader("Access-Control-Allow-Origin", "*");
   if (!ADDR_RE.test(addr)) {
@@ -64,7 +67,7 @@ async function handler(req, res) {
     return;
   }
   try {
-    const p = await profile(addr);
+    const p = await profile(addr, RPCS[net]);
     const done = Number(p.completed || 0);
     const verified = Number(p.verified || 0);
     const value = done === 0

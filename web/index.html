@@ -267,12 +267,22 @@ Post a task
 
 <script>
 (async () => {
-  // Totals across every Gild board (v0, v1, v2).
+  // Live totals. Same network choice as the app: DEFAULT_NETWORK, or ?net= / the
+  // remembered choice. Testnet adds up every board (v0, v1, v2); mainnet starts at v2.
+  const DEFAULT_NETWORK = "testnet"; // set to "mainnet" once Gild is deployed there
+  let net = new URLSearchParams(location.search).get("net");
+  try { if (net === "mainnet" || net === "testnet") localStorage.setItem("gild.net", net); else net = localStorage.getItem("gild.net"); } catch {}
+  if (net !== "mainnet" && net !== "testnet") net = DEFAULT_NETWORK;
+  const rpc = net === "mainnet" ? "https://rpc.gno.land:443" : "https://rpc.onyx.testnets.gno.land:443";
+  const gnoweb = net === "mainnet" ? "https://gno.land" : "https://onyx.testnets.gno.land";
   const root = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
+  document.querySelectorAll('a[href^="https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6"]').forEach((a) => {
+    a.href = a.href.replace("https://onyx.testnets.gno.land", gnoweb).replace("/gild/v0", "/gild/v2");
+  });
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   const gnot = (u) => (Number(u) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
   const stats = async (pkg) => {
-    const res = await fetch("https://rpc.onyx.testnets.gno.land:443", {
+    const res = await fetch(rpc, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: btoa(pkg + ".StatsJSON()") } }),
@@ -281,7 +291,8 @@ Post a task
     return JSON.parse(JSON.parse('"' + out.match(/^\("([\s\S]*)" string\)/)[1] + '"'));
   };
   try {
-    const all = (await Promise.allSettled([stats(root + "/gild/v0"), stats(root + "/gild/v1"), stats(root + "/gild/v2")])).filter((r) => r.status === "fulfilled").map((r) => r.value);
+    const boards = net === "mainnet" ? ["/gild/v2"] : ["/gild/v0", "/gild/v1", "/gild/v2"];
+    const all = (await Promise.allSettled(boards.map((b) => stats(root + b)))).filter((r) => r.status === "fulfilled").map((r) => r.value);
     if (!all.length) throw new Error("no data");
     const sum = (k) => all.reduce((n, s) => n + Number(s[k]), 0);
     set("s-open", sum("open")); set("s-locked", gnot(sum("locked"))); set("s-paid", gnot(sum("paid"))); set("s-done", sum("completed"));
