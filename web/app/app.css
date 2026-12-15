@@ -96,7 +96,7 @@ h2{font-size:22px;letter-spacing:-.02em;font-weight:600;margin:0 0 16px}
 .panel .big small{font-size:16px;color:var(--quiet);font-weight:500;margin-left:6px}
 .rows{margin:20px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .rows li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--soft);font-size:14px}
-.rows li span:first-child{color:var(--quiet)}
+.rows li > span:first-child{color:var(--quiet)}
 .act{margin-top:24px;display:grid;gap:10px}
 .act .btn{width:100%}
 .note{font-size:14px;line-height:1.55;color:var(--quiet);margin:0}
@@ -305,7 +305,13 @@ html[data-theme=dark] .btn:hover{background:#fff;color:#0D0D0F}
 html[data-theme=dark] .btn.gold,html[data-theme=dark] .btn.gold:hover{color:#fff}
 html[data-theme=dark] .btn.ghost,html[data-theme=dark] .btn.ghost:hover{color:var(--ink)}
 html[data-theme=dark] .btn.danger{border-color:#5A2A26}
-html[data-theme=dark] .chip.on{color:#0D0D0F}
+html[data-theme=dark] .chip.on{background:var(--ink);border-color:var(--ink);color:#0D0D0F}
+html[data-theme=dark] .chip.on:hover{color:#0D0D0F}
+/* theme.css colours every dark-mode link white; keep the app's quiet links quiet */
+html[data-theme=dark] .links a,html[data-theme=dark] .footrow a{color:var(--quiet)}
+html[data-theme=dark] .links a.on,html[data-theme=dark] .links a:hover,html[data-theme=dark] .footrow a:hover{color:var(--ink)}
+html[data-theme=dark] a.card,html[data-theme=dark] a.bcard{color:var(--ink)}
+html[data-theme=dark] .card:hover,html[data-theme=dark] a.bcard:hover{border-color:#3E3E45}
 html[data-theme=dark] .tabs button.on{background:#2A2A30}
 html[data-theme=dark] .netbar{background:#221B10;border-color:#4A3A1C}
 html[data-theme=dark] .skel{background:linear-gradient(90deg,var(--soft),#232327,var(--soft));background-size:200% 100%}
