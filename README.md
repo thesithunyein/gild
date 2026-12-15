@@ -24,6 +24,7 @@ claimable by the doer after 7 days of silence, or split by an arbiter if the wor
 [Website](https://gild.bar) ·
 [Docs](https://gild.bar/docs) ·
 [Live realm on mainnet](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) ·
+[Pitch deck (PDF)](brand/gild-pitch-deck.pdf) ·
 [Contract docs](gno/README.md)
 
 </div>
@@ -65,7 +66,7 @@ Gild is an entry in the [Gnome Tavern Hackathon](https://dorahacks.io/hackathon/
 | Public code repository | This repo: [github.com/thesithunyein/gild](https://github.com/thesithunyein/gild), MIT license |
 | A real Gno component | 7 realms and 1 package written in Gno: escrow, payouts, refunds, disputes with optional arbiters, a work record that is costly to fake, gated tasks, direct offers, builder profiles, and builder grants gated on the record. Source in [`gno/`](gno), readable on gnoweb via `$source` |
 | README explaining what it does and how to use it | This file, plus contract docs in [`gno/README.md`](gno/README.md) and user docs at [gild.bar/docs](https://gild.bar/docs) |
-| Demo video | Linked on the DoraHacks page |
+| Demo video | Linked on the DoraHacks page. A short pitch deck is in [`brand/gild-pitch-deck.pdf`](brand/gild-pitch-deck.pdf) |
 | Short description | Portable proof of paid work for Gno builders. Every paid job becomes a public record other realms trust with one call (`gild.HasVerified`). Underneath is a fair escrow: the reward is locked before work starts, released on approval, claimable by the doer after 7 days of silence, or split by an arbiter if the work is disputed. |
 | Name rule (no "Gno" prefix, no implied official link) | The project is called **Gild**. It is independent and not run or endorsed by Gno.land. |
 | Tests | 129 tests, passing on gno `master` and `chain/mainnet`. Run `./gno/test.sh` (see [Testing](#testing)) |
