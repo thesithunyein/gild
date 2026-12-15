@@ -71,7 +71,7 @@ Gild is an entry in the [Gnome Tavern Hackathon](https://dorahacks.io/hackathon/
 | Demo video | [youtu.be/LnzawwhzisA](https://youtu.be/LnzawwhzisA), about 1:40, recorded on mainnet. A short pitch deck is in [`brand/gild-pitch-deck.pdf`](brand/gild-pitch-deck.pdf) |
 | Short description | Portable proof of paid work for Gno builders. Every paid job becomes a public record other realms trust with one call (`gild.HasVerified`). Underneath is a fair escrow: the reward is locked before work starts, released on approval, claimable by the doer after 7 days of silence, or split by an arbiter if the work is disputed. |
 | Name rule (no "Gno" prefix, no implied official link) | The project is called **Gild**. It is independent and not run or endorsed by Gno.land. |
-| Tests | 129 tests, passing on gno `master` and `chain/mainnet`. Run `./gno/test.sh` (see [Testing](#testing)) |
+| Tests | 129 tests. CI runs them on gno `master` on every push, for both the testnet and mainnet builds. Run `./gno/test.sh` (see [Testing](#testing)) |
 
 ## For reviewers: check every claim
 
@@ -91,19 +91,19 @@ where to see it live. Line numbers are for `main` at submission time.
 | Claim | Code | Tests (in [`gno/r/thesithunyein/gild/v2/gild_test.gno`](gno/r/thesithunyein/gild/v2/gild_test.gno)) |
 | --- | --- | --- |
 | The reward is locked when the task is posted | [`Post`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L181) | `TestPostLocksReward`, `TestPostRejects` |
-| Payment calls must come from a user, not another realm | [`Post`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L181) | `TestPostRejectsCallsFromOtherRealms` |
+| Funding a reward (`Post`) must be a direct user call, not a call from another realm | [`Post`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L181) | `TestPostRejectsCallsFromOtherRealms` |
 | One doer at a time; gated tasks and direct offers | [`Take`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L255) | `TestTakeRules`, `TestGatedTaskNeedsRecord`, `TestDirectOfferOnlyForInvitee` |
 | Paid in full on approval | [`Approve`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L330) | `TestApproveFlowPaysDoer` |
 | The poster can ask for changes once | [`RequestChanges`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L344) | `TestRequestChangesOnlyOnce`, `TestRequestChangesGivesDoerTime` |
-| A silent poster can't hold the money: the doer claims after 7 days | [`ClaimAfterSilence`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L370) | `TestClaimAfterSilence` |
-| Refunds: cancel while open, or after the deadline if no work arrived | [`Cancel`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L466) | `TestCancelOpenTaskRefunds`, `TestCancelTakenTaskOnlyAfterDeadline`, `TestCannotCancelAfterWorkIsSent` |
+| A silent poster can't hold the money: the doer can claim after 7 days (see the timing limit below) | [`ClaimAfterSilence`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L370) | `TestClaimAfterSilence` |
+| Refunds: cancel while open, or after the deadline if no work arrived (including after a change request, if no new version arrives) | [`Cancel`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L466) | `TestCancelOpenTaskRefunds`, `TestCancelTakenTaskOnlyAfterDeadline`, `TestCannotCancelAfterWorkIsSent` |
 | A named arbiter decides a dispute | [`Dispute`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L396), [`Resolve`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L429) | `TestArbiterResolveSplit`, `TestArbiterResolveFullPayCounts`, `TestArbiterResolveFullRefund` |
 | With no arbiter, a dispute splits 50/50 after one round of changes | [`Dispute`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L396) | `TestDisputeNoArbiterNeedsChangesFirst`, `TestDisputeNoArbiterSplitsAfterChanges` |
 | A silent arbiter can't freeze funds: 50/50 after 14 days | [`SettleStale`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L448) | `TestSettleStaleAfterArbiterWindow` |
-| Split math can't overflow, even at the largest reward | [`settle`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L558) | `TestSplitMathHasNoOverflow` |
-| Verified work is costly to fake: rewards of 5 GNOT or more, from different posters, not counting pairs who paid each other | [`Verified`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L501), [`verify`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L584) | `TestVerifiedSkipsSmallRewards`, `TestVerifiedSkipsReciprocalPairs` |
+| The split formula can't overflow at the largest reward (the test checks the same formula `settle` uses) | [`settle`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L558) | `TestSplitMathHasNoOverflow` |
+| Verified counts full payouts of 5 GNOT or more from different posters. A poster the doer had already paid is not counted; the first payment between a pair still counts | [`Verified`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L501), [`verify`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L584) | `TestVerifiedSkipsSmallRewards`, `TestVerifiedSkipsReciprocalPairs` |
 | Another realm trusts the record with one call | [`grants.gno` `Claim`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/grants/v0/grants.gno#L107) | `TestClaimNeedsTwoVerifiedPosters`, `TestDailyLimit` (in `grants_test.gno`) |
-| Money totals stay consistent across every path | whole file | `TestTotalsAcrossFlows` |
+| Locked totals stay consistent across approval, refund and open tasks; each settlement test also checks both balances | whole file | `TestTotalsAcrossFlows` and the settlement tests above |
 
 **Mainnet deployment transactions** (`gnoland-1`, December 14, 2026, deployer `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`, the same key as on testnet):
 
@@ -116,14 +116,28 @@ where to see it live. Line numbers are for `main` at submission time.
 
 **Known limits** (stated plainly, so nothing here is a surprise):
 
-- **Verified is not identity.** Someone with several funded wallets can still
-  build a record, at a cost of at least 5 GNOT per paid task. That is why grants
-  are small, once per address and capped per day.
+- **Verified is not identity, and 5 GNOT is a transfer, not a fee.** Someone
+  who controls several funded wallets can still build a record by paying
+  themselves; the money moves between their own wallets. Verified raises the
+  bar, it does not prove a person. That is why grants are small, once per
+  address and capped per day.
+- **Claim promptly after day 7.** `Dispute` closes when the 7-day review window
+  ends, but in the deployed `gild/v2`, `RequestChanges` does not. A poster who
+  stayed silent can still use their one change request after day 7 if the doer
+  has not claimed yet. The task then goes back to the doer for at least 3 more
+  days, and if no new version arrives the poster can cancel. The app tells the
+  doer to claim as soon as the window ends. The fix (the same cutoff as
+  `Dispute`) is planned for the next board version; mainnet paths are
+  permanent, so the live `gild/v2` keeps this behavior.
 - **Arbiters are trusted for their own disputes.** The poster names one when
   posting, and the doer sees who it is before taking the task.
 - **The mainnet record starts fresh.** Work done on testnet does not count on
-  mainnet. The mainnet board's gnoweb page still links to the earlier boards,
-  which exist only on testnet.
+  mainnet. The mainnet board's gnoweb page still links to `builders/v2` and the
+  earlier boards (`gild/v1`, `gild/v0`), which exist only on testnet; use
+  [`builders/v3`](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v3).
+  Its "Open in the app" links work: the app sends them to the v2 task. Small
+  signpost realms at those three paths ([`gno/mainnet/redirects`](gno/mainnet/redirects))
+  point readers to the live ones.
 - **AI agents sign on testnet only for now,** because gnomcp writes only to dev
   and testnet chains. On mainnet, agents can read the board.
 - **No outside audit yet.** One of the open mainnet bounties pays for a review
@@ -162,8 +176,9 @@ Plain facts you can check:
   bounties on the board. The same code, plus the earlier versions, also runs on
   the Onyx testnet. Every file is readable on gnoweb (`$source`), and every
   page renders there too.
-- **129 tests**, passing on gno `master` and on `chain/mainnet`, the release
-  Onyx runs. They cover every money path and every guard.
+- **129 tests**, run by CI on gno `master` on every push, for both the testnet
+  and mainnet builds. They cover each payout, refund and split path and the
+  guards on who can call what, and when.
 - **No admin key.** No owner function, no pause, no upgrade path, no fee.
   Locked rewards move only under the rules in the code.
 - **A real web app** that reads the chain and signs with Adena: post, take,
@@ -202,12 +217,12 @@ amounts are too small for lawyers and too important to leave to luck.
 
 | Risk | What Gild does |
 | --- | --- |
-| The poster never pays | The reward is locked **before** work starts. Once work is sent, the poster **cannot cancel**. If they stay silent for 7 days, the doer can claim the reward with `ClaimAfterSilence`. |
+| The poster never pays | The reward is locked **before** work starts. While work is in review, the poster **cannot cancel**. If they stay silent for 7 days, the doer can claim the reward with `ClaimAfterSilence` (claim promptly; see [Known limits](#for-reviewers-check-every-claim)). |
 | The doer never delivers | The poster gets a **full refund** if nobody takes the task, or if no work arrives by the deadline. |
-| The doer sends junk | The poster can **dispute** before the 7 days end. An **arbiter** named at posting decides the doer's share, 0–100%. With no arbiter, the poster asks for changes once first; a dispute on the next version splits the reward **50/50**, so neither side profits from bad faith. |
+| The doer sends junk | The poster can **dispute** before the 7 days end. An **arbiter** named at posting decides the doer's share, 0–100%. With no arbiter, the poster asks for changes once first; a dispute on the next version splits the reward **50/50**, so a bad-faith dispute costs the poster half the reward. |
 | Endless revisions | The poster can ask for changes **once**. Then they approve or dispute, or after 7 days of silence the doer can claim. |
 | Two people grab the same task | **One doer per task.** Taking it locks it to you. You can give it back if you change your mind. |
-| Fake reputation | Every payout adds to an **on-chain work record** that nobody can edit or delete. Gates use **Verified**: distinct posters who paid at least 5 GNOT, not counting pairs who paid each other. Faking it takes many funded wallets, not one. That raises the cost of fake history; it is not proof of identity. |
+| Fake reputation | Every payout adds to an **on-chain work record** that nobody can edit or delete. Gates use **Verified**: distinct posters who paid at least 5 GNOT, not counting pairs who paid each other. Faking it takes several funded wallets, not one. That raises the bar for fake history; it is not proof of identity. |
 | Platform fees | **0%.** You pay only the normal Gno.land network fee. |
 
 ## How it works
@@ -524,8 +539,9 @@ docs, testing, code, design, review; 65 GNOT locked) were posted from the
 project wallet **through Adena in the web app**, and the first builder joined
 [Builders](https://gild.bar/app#/builders) the same way.
 
-Every action has now run on chain from a real browser wallet: connect, post,
-take, send work, get paid, and join Builders.
+Connecting, posting, taking, sending work and joining Builders have all run on
+chain from a real browser wallet. Approval and payout in the two labelled tests
+ran from `gnokey`.
 
 ## Project structure
 
@@ -605,8 +621,8 @@ gild/
 
 129 tests across the nine parts. They cover every money path (approval,
 claims after 7 days of silence, change requests, give-back, refunds) and each rule
-that blocks the wrong caller or the wrong time. They pass on both gno
-`master` and `chain/mainnet`, the release the Onyx testnet runs.
+that blocks the wrong caller or the wrong time. CI runs them on gno `master`
+on every push, once for the testnet build and once for the mainnet build.
 
 ```bash
 GNOROOT=/path/to/gno GNO=/path/to/gno ./gno/test.sh -v

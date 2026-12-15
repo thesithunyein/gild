@@ -585,7 +585,7 @@ async function taskView(id, board = "v0") {
         ${disputeBox(t)}`;
     } else if (isDoer) {
       html = now() >= t.claimableAt
-        ? `<p class="callout ok">The poster did not answer in 7 days. You can claim the reward now.</p>${btn("ClaimAfterSilence", "Claim reward", "gold")}`
+        ? `<p class="callout ok">The poster did not answer in 7 days. Claim the reward now: until your claim lands, the poster can still use their one request for changes.</p>${btn("ClaimAfterSilence", "Claim reward", "gold")}`
         : `<p class="callout">Your work is in review. If the poster does not answer, you can claim the reward ${esc(rel(t.claimableAt))}.</p>`;
     } else {
       html = `<p class="callout">Work was sent and is in review.</p>`;
@@ -1523,7 +1523,10 @@ function route() {
   window.scrollTo(0, 0);
   if ((page === "task" || page === "t" || page === "t2") && /^\d{1,15}$/.test(arg || "")) {
     document.title = `Gild — Task #${arg}`;
-    return taskView(arg, page === "t2" ? "v2" : page === "t" ? "v1" : "v0");
+    // Mainnet has only the v2 board, so older links (#/task/N, #/t/N), such as
+    // the ones the deployed realm page renders, open the v2 task.
+    const b = page === "t2" || !NET.legacy ? "v2" : page === "t" ? "v1" : "v0";
+    return taskView(arg, b);
   }
   if (page === "post") { document.title = "Gild — Post a task"; return postView(params); }
   if (page === "practice") { document.title = "Gild — Practice"; return practiceView(); }
