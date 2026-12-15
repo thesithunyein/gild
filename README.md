@@ -507,9 +507,9 @@ Open the app on testnet with free test GNOT: [gild.bar/app?net=testnet](https://
 | Profiles realm | [`gno.land/r/g1jw2…vpe6/builders/v1`](https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v1) | ✅ Live |
 | Web app | [gild.bar](https://gild.bar/app) | ✅ Live on Vercel |
 
-**On chain so far.** On mainnet, the first three real bounties went up on
-December 15, 2026 (translate the README, find a bug, write a guide; 17 GNOT
-locked), and the grants pool holds 10 GNOT. Before that, the full flow was run
+**On chain so far.** On mainnet, the first four real bounties went up on
+December 15, 2026 (translate the README, find a bug, write a guide, review the
+escrow realm; 22 GNOT locked), and the grants pool holds 10 GNOT. Before that, the full flow was run
 end to end on Onyx:
 
 | Task | Flow | Result |
