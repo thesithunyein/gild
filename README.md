@@ -83,7 +83,9 @@ where to see it live. Line numbers are for `main` at submission time.
 1. Open the [mainnet board](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2): open tasks and locked GNOT, read live from the chain.
 2. Open the [mainnet Grants realm](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0): it imports the board and calls `gild.HasVerified`.
 3. Read [`gild.gno`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno): about 700 lines, one function per action.
-4. Run the tests: `GNOROOT=/path/to/gno bash gno/test.sh -v` (129 tests; CI runs the same script on every push).
+4. Run the tests: `GNOROOT=/path/to/gno bash gno/test.sh -v`. CI runs the same script on every push.
+   To check the count without running anything: `grep -r "^func Test" gno --include=*_test.gno | wc -l` prints 129.
+   The per-package split is in [Testing](#testing).
 5. Try the full flow with no wallet in [practice mode](https://gild.bar/app#/practice), or watch the [demo video](https://youtu.be/LnzawwhzisA).
 
 | Claim | Code | Tests (in [`gno/r/thesithunyein/gild/v2/gild_test.gno`](gno/r/thesithunyein/gild/v2/gild_test.gno)) |
