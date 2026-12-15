@@ -10,6 +10,15 @@ const NETWORKS = {
 const DEFAULT_NETWORK = "mainnet"; // mainnet since Dec 14, 2026; ?net=testnet switches to Onyx
 const NET = (() => {
   let key = new URLSearchParams(location.search).get("net");
+  // A link from a realm page on gnoweb opens the network that page is on, not
+  // the one this browser used last (gno.land is mainnet, onyx.testnets is Onyx).
+  if (!NETWORKS[key]) {
+    try {
+      const from = new URL(document.referrer).hostname;
+      if (from === "gno.land") key = "mainnet";
+      else if (from === "onyx.testnets.gno.land") key = "testnet";
+    } catch {}
+  }
   try {
     if (NETWORKS[key]) localStorage.setItem("gild.net", key);
     else key = localStorage.getItem("gild.net");
@@ -1110,7 +1119,7 @@ async function profileView(a) {
         ${section(mine ? "Tasks you took" : "Tasks taken", doing, mine ? `None yet. <a href="#/">Find work</a>.` : "None yet.")}
         ${section(mine ? "Tasks you posted" : "Tasks posted", posted, mine ? `None yet. <a href="#/post">Post a task</a>.` : "None yet.")}
       </div>
-      <p class="note" style="margin-top:40px">Tasks and earnings come straight from the Gild contract. Nobody can edit them, including the builder. Other Gno.land apps can read them with <span class="mono">Completed(addr)</span>, or gate on work that is costly to fake with <span class="mono">HasVerified(addr, n)</span>.</p>`;
+      <p class="note" style="margin-top:40px">Tasks and earnings come straight from the Gild contract. Nobody can edit them, including the builder. Other Gno.land apps can read them with <span class="mono">Completed(addr)</span>, or gate on work that is harder to fake with <span class="mono">HasVerified(addr, n)</span>.</p>`;
     if (bp?.name) document.title = `Gild — ${bp.name}`;
     $("#shr").onclick = () => share(a);
     $("#bdg").onclick = () => { const box = $("#badgebox"); box.hidden = !box.hidden; if (!box.hidden) box.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
