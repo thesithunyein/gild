@@ -39,6 +39,7 @@ claimable by the doer after 7 days of silence, or split by an arbiter if the wor
 ## Contents
 
 - [Hackathon checklist](#hackathon-checklist)
+- [For reviewers: check every claim](#for-reviewers-check-every-claim)
 - [What is Gild](#what-is-gild)
 - [At a glance](#at-a-glance)
 - [The problem](#the-problem)
@@ -71,6 +72,60 @@ Gild is an entry in the [Gnome Tavern Hackathon](https://dorahacks.io/hackathon/
 | Short description | Portable proof of paid work for Gno builders. Every paid job becomes a public record other realms trust with one call (`gild.HasVerified`). Underneath is a fair escrow: the reward is locked before work starts, released on approval, claimable by the doer after 7 days of silence, or split by an arbiter if the work is disputed. |
 | Name rule (no "Gno" prefix, no implied official link) | The project is called **Gild**. It is independent and not run or endorsed by Gno.land. |
 | Tests | 129 tests, passing on gno `master` and `chain/mainnet`. Run `./gno/test.sh` (see [Testing](#testing)) |
+
+## For reviewers: check every claim
+
+Each claim below points to the code that does it, the test that proves it, and
+where to see it live. Line numbers are for `main` at submission time.
+
+**In five minutes**
+
+1. Open the [mainnet board](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2): open tasks and locked GNOT, read live from the chain.
+2. Open the [mainnet Grants realm](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0): it imports the board and calls `gild.HasVerified`.
+3. Read [`gild.gno`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno): about 700 lines, one function per action.
+4. Run the tests: `GNOROOT=/path/to/gno bash gno/test.sh -v` (129 tests; CI runs the same script on every push).
+5. Try the full flow with no wallet in [practice mode](https://gild.bar/app#/practice), or watch the [demo video](https://youtu.be/LnzawwhzisA).
+
+| Claim | Code | Tests (in [`gno/r/thesithunyein/gild/v2/gild_test.gno`](gno/r/thesithunyein/gild/v2/gild_test.gno)) |
+| --- | --- | --- |
+| The reward is locked when the task is posted | [`Post`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L181) | `TestPostLocksReward`, `TestPostRejects` |
+| Payment calls must come from a user, not another realm | [`Post`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L181) | `TestPostRejectsCallsFromOtherRealms` |
+| One doer at a time; gated tasks and direct offers | [`Take`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L255) | `TestTakeRules`, `TestGatedTaskNeedsRecord`, `TestDirectOfferOnlyForInvitee` |
+| Paid in full on approval | [`Approve`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L330) | `TestApproveFlowPaysDoer` |
+| The poster can ask for changes once | [`RequestChanges`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L344) | `TestRequestChangesOnlyOnce`, `TestRequestChangesGivesDoerTime` |
+| A silent poster can't hold the money: the doer claims after 7 days | [`ClaimAfterSilence`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L370) | `TestClaimAfterSilence` |
+| Refunds: cancel while open, or after the deadline if no work arrived | [`Cancel`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L466) | `TestCancelOpenTaskRefunds`, `TestCancelTakenTaskOnlyAfterDeadline`, `TestCannotCancelAfterWorkIsSent` |
+| A named arbiter decides a dispute | [`Dispute`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L396), [`Resolve`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L429) | `TestArbiterResolveSplit`, `TestArbiterResolveFullPayCounts`, `TestArbiterResolveFullRefund` |
+| With no arbiter, a dispute splits 50/50 after one round of changes | [`Dispute`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L396) | `TestDisputeNoArbiterNeedsChangesFirst`, `TestDisputeNoArbiterSplitsAfterChanges` |
+| A silent arbiter can't freeze funds: 50/50 after 14 days | [`SettleStale`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L448) | `TestSettleStaleAfterArbiterWindow` |
+| Split math can't overflow, even at the largest reward | [`settle`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L558) | `TestSplitMathHasNoOverflow` |
+| Verified work is costly to fake: rewards of 5 GNOT or more, from different posters, not counting pairs who paid each other | [`Verified`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L501), [`verify`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/gild/v2/gild.gno#L584) | `TestVerifiedSkipsSmallRewards`, `TestVerifiedSkipsReciprocalPairs` |
+| Another realm trusts the record with one call | [`grants.gno` `Claim`](https://github.com/thesithunyein/gild/blob/main/gno/r/thesithunyein/grants/v0/grants.gno#L107) | `TestClaimNeedsTwoVerifiedPosters`, `TestDailyLimit` (in `grants_test.gno`) |
+| Money totals stay consistent across every path | whole file | `TestTotalsAcrossFlows` |
+
+**Mainnet deployment transactions** (`gnoland-1`, December 14, 2026, deployer `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`, the same key as on testnet):
+
+| Package | Block | Transaction hash |
+| --- | --- | --- |
+| `p/…/rep/v0` | 2269895 | `xbH7N0IXy0xqynZGMu9tSLViK2mFqLPYXTHwEM3w7eg=` |
+| `r/…/gild/v2` | 2269903 | `HDHlC3LYYTX6lpIe3/ZLT65jr8UoVLNSQSClnMG3E3U=` |
+| `r/…/grants/v0` | 2269909 | `pb7UfvTrg9L/z/gOmo38WaSBcM5HzsX3hO3g/yxMyWo=` |
+| `r/…/builders/v3` | 2269913 | `3mQ8LP1rxBEyyzfpNN9k+/4qGywLomCQWekCyKDt1FM=` |
+
+**Known limits** (stated plainly, so nothing here is a surprise):
+
+- **Verified is not identity.** Someone with several funded wallets can still
+  build a record, at a cost of at least 5 GNOT per paid task. That is why grants
+  are small, once per address and capped per day.
+- **Arbiters are trusted for their own disputes.** The poster names one when
+  posting, and the doer sees who it is before taking the task.
+- **The mainnet record starts fresh.** Work done on testnet does not count on
+  mainnet. The mainnet board's gnoweb page still links to the earlier boards,
+  which exist only on testnet.
+- **AI agents sign on testnet only for now,** because gnomcp writes only to dev
+  and testnet chains. On mainnet, agents can read the board.
+- **No outside audit yet.** One of the open mainnet bounties pays for a review
+  of the escrow realm.
 
 ## What is Gild
 

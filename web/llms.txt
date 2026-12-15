@@ -12,6 +12,7 @@ Gild is an entry in the Gnome Tavern Hackathon (Gno.land, DoraHacks). The name i
 - Work-record package: https://gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0
 - Web app (opens on mainnet): https://gild.bar/app
 - Demo video: https://youtu.be/LnzawwhzisA
+- For reviewers: README section "For reviewers: check every claim" maps each claim to code, tests and mainnet proof: https://github.com/thesithunyein/gild#for-reviewers-check-every-claim
 
 ## Testnet deployment (Gno.land Onyx, chain onyx-1, free test GNOT: https://gild.bar/app?net=testnet)
 
