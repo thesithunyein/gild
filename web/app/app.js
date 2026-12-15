@@ -7,7 +7,7 @@ const NETWORKS = {
   mainnet: { key: "mainnet", chainId: "gnoland-1", name: "Gno.land", rpc: "https://rpc.gno.land:443", gnoweb: "https://gno.land", faucet: "", legacy: false, label: "Live on Gno.land mainnet." },
   testnet: { key: "testnet", chainId: "onyx-1", name: "Gno.land Onyx", rpc: "https://rpc.onyx.testnets.gno.land:443", gnoweb: "https://onyx.testnets.gno.land", faucet: "https://faucet.gno.land", legacy: true, label: "Live on the Gno.land testnet (Onyx). Test GNOT has no real value." },
 };
-const DEFAULT_NETWORK = "testnet"; // set to "mainnet" once Gild is deployed there
+const DEFAULT_NETWORK = "mainnet"; // mainnet since Dec 14, 2026; ?net=testnet switches to Onyx
 const NET = (() => {
   let key = new URLSearchParams(location.search).get("net");
   try {
