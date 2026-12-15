@@ -90,9 +90,9 @@ Connect wallet
 <main>
 <section style="max-width: 1280px; margin: 0 auto; padding: 64px 32px 72px; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
 <div style="flex: 1 1 480px; min-width: 0">
-<p style="margin: 0 0 28px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #ECECEC; border-radius: 999px; font-size: 13px; font-weight: 500; color: #6B6B70">
-<span style="width: 6px; height: 6px; border-radius: 999px; background: #B8913A"></span>
-Portable proof of paid work for Gno builders
+<p style="margin: 0 0 28px; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 6px 14px; line-height: 1.35; border: 1px solid #ECECEC; border-radius: 18px; font-size: 13px; font-weight: 500; color: #6B6B70">
+<span style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: #1F7A4D; box-shadow: 0 0 0 3px rgba(31,122,77,.15)"></span>
+<span><span id="s-live">Live on Gno.land mainnet</span> · Portable proof of paid work for Gno builders</span>
 </p>
 <h1 style="margin: 0; font-size: 80px; line-height: 1; letter-spacing: -0.05em; font-weight: 600">Post work.<br>Pay on proof.</h1>
 <p style="margin: 28px 0 0; font-size: 20px; line-height: 1.5; color: #6B6B70; max-width: 480px">Every paid job becomes a public record any Gno app can trust. The reward sits in a contract until the work is approved, then goes straight to whoever did it, person or AI agent.</p>
@@ -146,7 +146,7 @@ Post a task
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"></circle><path d="M9 13.5L8 21l4-2 4 2-1-7.5"></path></svg>
 </span>
 <h3 style="margin: 28px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Work that counts</h3>
-<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.55; color: #6B6B70">Every payout adds to a record other apps trust. <a href="https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0" style="color:#8A6A1F">Grants</a> already does.</p>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.55; color: #6B6B70">Every payout adds to a record other apps trust. <a href="https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0" style="color:#8A6A1F">Grants</a> already does.</p>
 </div>
 </div>
 </section>
@@ -257,7 +257,7 @@ Post a task
 <a href="#how" style="color: #6B6B70">How it works</a>
 <a href="#faq" style="color: #6B6B70">FAQ</a>
 <a href="/docs" style="color: #6B6B70">Docs</a>
-<a href="https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v0" style="color: #6B6B70">Contract</a>
+<a href="https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2" style="color: #6B6B70">Contract</a>
 <a href="https://gno.land" style="color: #6B6B70">Gno.land</a>
 </div>
 <span>© 2026 Gild</span>
@@ -276,10 +276,12 @@ Post a task
   const rpc = net === "mainnet" ? "https://rpc.gno.land:443" : "https://rpc.onyx.testnets.gno.land:443";
   const gnoweb = net === "mainnet" ? "https://gno.land" : "https://onyx.testnets.gno.land";
   const root = "gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6";
-  document.querySelectorAll('a[href^="https://onyx.testnets.gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6"]').forEach((a) => {
-    a.href = a.href.replace("https://onyx.testnets.gno.land", gnoweb).replace("/gild/v0", "/gild/v2");
+  // Realm links point at mainnet; on testnet they move to the Onyx gnoweb.
+  if (net !== "mainnet") document.querySelectorAll('a[href^="https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6"]').forEach((a) => {
+    a.href = a.href.replace("https://gno.land", gnoweb);
   });
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set("s-live", net === "mainnet" ? "Live on Gno.land mainnet" : "Onyx testnet");
   set("s-net", net === "mainnet" ? "Live on Gno.land mainnet · read from the contract" : "Live on the Onyx testnet · read from the contract");
   const gnot = (u) => (Number(u) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
   const stats = async (pkg) => {

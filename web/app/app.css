@@ -60,7 +60,7 @@ h2{font-size:22px;letter-spacing:-.02em;font-weight:600;margin:0 0 16px}
 /* task list */
 .list{display:grid;gap:12px}
 .card{display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center;padding:22px 24px;border:1px solid var(--line);border-radius:var(--r);background:#fff;transition:border-color .15s,box-shadow .2s,transform .2s}
-.card:hover{border-color:var(--line2);box-shadow:0 8px 24px -12px rgba(11,11,12,.15);transform:translateY(-1px);color:var(--ink)}
+.card:hover{border-color:#E2D4B0;box-shadow:0 8px 24px -12px rgba(11,11,12,.15);transform:translateY(-1px);color:var(--ink)}
 .card h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
 .meta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--quiet)}
 .amt{text-align:right;font-size:22px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}

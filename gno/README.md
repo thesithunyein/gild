@@ -16,9 +16,24 @@ realms can read.
 | Profiles realm | `gno.land/r/<namespace>/builders/v1` | Builder profiles that only people with paid Gild work can create |
 | Builders | `gno.land/r/<namespace>/builders/v2` | The same profiles, reading work from both boards through `gild/v1` |
 
-## Live on Onyx (testnet)
+## Live on mainnet (`gnoland-1`)
 
 Namespace: `g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6`
+
+| Part | Link | Status |
+| --- | --- | --- |
+| Board realm | [gild/v2](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/gild/v2) | Live |
+| Work records | [rep/v0](https://gno.land/p/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/rep/v0) | Live |
+| Builders | [builders/v3](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/builders/v3) | Live |
+| Grants | [grants/v0](https://gno.land/r/g1jw2yrfqnd4fp90qadw88pnjgpden4vgagjvpe6/grants/v0) | Live |
+
+Mainnet uses [`mainnet/gild/v2/legacy.gno`](mainnet/gild/v2/legacy.gno), which
+starts the record fresh instead of importing the testnet-only boards.
+
+## Also on Onyx (testnet)
+
+Same namespace. The current parts (`gild/v2`, `builders/v3`, `grants/v0`) plus
+the earlier versions below.
 
 | Part | Link | Status |
 | --- | --- | --- |
